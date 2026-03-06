@@ -1,0 +1,5 @@
+name,address,lat,lng,genre,price,note,url,type
+会社（BLOCKS MEGURO）,東京都品川区上大崎2丁目15-19 BLOCKS MEGURO,35.6338,139.7156,会社所在地,,,https://www.google.com/maps?q=35.6338%2C139.7156,company
+目黒キッチン,東京都品川区上大崎2-15-20,35.63390,139.71545,定食,1000-1500,提供が早く平日ランチ向き,https://example.com/meguro-kitchen,shop
+魚とご飯 目黒食堂,東京都品川区上大崎3-1-1,35.63512,139.71584,和食,1200-1800,焼き魚が人気,https://example.com/meguro-fish,shop
+パスタ工房メグロード,東京都目黒区目黒1-4-16,35.63242,139.71392,イタリアン,1100-1700,大盛無料あり,https://example.com/meguro-pasta,shop

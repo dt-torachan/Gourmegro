@@ -1,0 +1,5 @@
+name,address,lat,lng,genre,price,note,url,type
+会社（BLOCKS MEGURO）,東京都品川区上大崎2丁目15-19 BLOCKS MEGURO,35.6338,139.7156,会社所在地,,,https://www.google.com/maps?q=35.6338%2C139.7156,company
+炭火ビストロ目黒,東京都品川区上大崎2-18-10,35.63331,139.71463,ビストロ,4000-6000,会社懇親会で使いやすい,https://example.com/meguro-bistro,shop
+焼鳥メグロ横丁,東京都目黒区下目黒1-2-22,35.63203,139.71310,居酒屋,3500-5000,2時間飲み放題あり,https://example.com/meguro-yakitori,shop
+MEGURO SPICE TABLE,東京都品川区上大崎3-3-5,35.63477,139.71724,エスニック,3000-4500,辛さ調整可能,https://example.com/meguro-spice,shop
