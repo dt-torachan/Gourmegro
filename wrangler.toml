@@ -1,0 +1,16 @@
+name = "gourmegro-slack"
+main = "worker/index.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+GITHUB_OWNER = "dt-torachan"
+GITHUB_REPO = "Gourmegro"
+GITHUB_BRANCH = "master"
+SITE_URL = "https://dt-torachan.github.io/Gourmegro/"
+# 実行を許可するチャンネル／ユーザーを絞る場合はカンマ区切りでIDを設定
+SLACK_ALLOWED_CHANNEL_IDS = ""
+SLACK_ALLOWED_USER_IDS = ""
+
+# シークレットは wrangler secret put で設定する（ここには書かない）
+#   SLACK_SIGNING_SECRET … SlackアプリのSigning Secret
+#   GITHUB_TOKEN         … このリポジトリのみ Contents: Read and write のFine-grained PAT

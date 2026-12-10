@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  addShop,
+  editShop,
+  formatShopList,
+  parseCommand,
+  parseCsv,
+  removeShop,
+  serializeCsv,
+  splitAddressCoords
+} from './lib.js';
+
+const CSV = `name,address,lat,lng,genre,price,note,url,type
+会社（BLOCKS MEGURO）,東京都品川区上大崎2-15-19,35.634345,139.716626,会社所在地,,,https://example.com,company
+こめ笑 目黒店,東京都品川区上大崎2-15-19,35.634541,139.716636,和食,,会社と同じビル,https://example.com,shop
+`;
+
+test('parseCommand: add', () => {
+  const command = parseCommand('add ランチ 新しい店 | 中華 | 東京都目黒区目黒1-5-16 | https://example.com | メモ');
+  assert.deepEqual(command, {
+    action: 'add',
+    meal: 'lunch',
+    name: '新しい店',
+    fields: { genre: '中華', address: '東京都目黒区目黒1-5-16', url: 'https://example.com', note: 'メモ' }
+  });
+});
+
+test('parseCommand: edit / remove / list / help', () => {
+  assert.deepEqual(parseCommand('edit dinner こめ笑 目黒店 | note=夜も営業'), {
+    action: 'edit', meal: 'dinner', name: 'こめ笑 目黒店', fields: { note: '夜も営業' }
+  });
+  assert.deepEqual(parseCommand('remove lunch こめ笑 目黒店'), { action: 'remove', meal: 'lunch', name: 'こめ笑 目黒店' });
+  assert.deepEqual(parseCommand('list ディナー'), { action: 'list', meal: 'dinner' });
+  assert.deepEqual(parseCommand(''), { action: 'help' });
+});
+
+test('parseCommand: 不正な入力はエラー', () => {
+  assert.throws(() => parseCommand('add lunch 店名だけ'));
+  assert.throws(() => parseCommand('bogus lunch 店名'));
+  assert.throws(() => parseCommand('edit lunch 店名 | lat=35.6'));
+});
+
+test('splitAddressCoords', () => {
+  assert.deepEqual(splitAddressCoords('東京都品川区上大崎2-15-19 @35.634,139.717'), {
+    address: '東京都品川区上大崎2-15-19', lat: 35.634, lng: 139.717
+  });
+  assert.deepEqual(splitAddressCoords('東京都品川区上大崎2-15-19'), {
+    address: '東京都品川区上大崎2-15-19', lat: null, lng: null
+  });
+});
+
+test('CSV編集: add/edit/removeと往復', () => {
+  const rows = parseCsv(CSV);
+  const added = addShop(rows, {
+    name: '新しい店', address: '東京都目黒区目黒1-5-16', lat: '35.634668', lng: '139.712980',
+    genre: '中華', url: '', note: 'カンマ,入りメモ'
+  });
+  assert.equal(added.length, 3);
+  assert.throws(() => addShop(added, { name: '新しい店' }));
+
+  const edited = editShop(added, '新しい店', { note: '更新済み' });
+  assert.equal(edited[2].note, '更新済み');
+
+  const removed = removeShop(edited, '新しい店');
+  assert.equal(removed.length, 2);
+  assert.throws(() => removeShop(removed, '会社（BLOCKS MEGURO）'));
+
+  assert.deepEqual(parseCsv(serializeCsv(added)), added);
+  assert.match(formatShopList(added, 'lunch'), /ランチ 2件/);
+});

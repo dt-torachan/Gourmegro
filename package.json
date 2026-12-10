@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:worker": "node --test worker/lib.test.js",
+    "dev:worker": "npx -y wrangler dev",
+    "deploy:worker": "npx -y wrangler deploy"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",

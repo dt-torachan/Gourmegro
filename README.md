@@ -62,3 +62,40 @@ name,address,lat,lng,genre,price,note,url,type
 1. `public/data/lunch.csv` / `public/data/dinner.csv` を更新
 2. 変更を push
 3. GitHub Pages に自動反映
+
+## Slackコマンドで編集する
+
+GitHub Pagesは静的なので、SlackのPOSTを受ける小さなCloudflare Worker（`worker/`）を置き、WorkerがGitHub APIでCSVをcommitする。commitされると既存のGitHub Actionsが走ってPagesに反映される。
+
+```text
+/gourmegro list lunch
+/gourmegro add lunch 店名 | ジャンル | 住所 | URL | メモ
+/gourmegro edit lunch 店名 | genre=中華 | note=メモ
+/gourmegro remove lunch 店名
+```
+
+- `lunch` / `dinner` の代わりに `ランチ` / `ディナー` も可
+- 追加時は住所から座標を自動取得する（OpenStreetMap Nominatim）。住所末尾に `@緯度,経度` を付ければ直接指定も可
+- 会社の行（`type=company`）はSlackからは編集・削除できない
+
+### セットアップ（初回のみ）
+
+1. GitHubでFine-grained PATを作る。対象リポジトリはGourmegroのみ、権限は Contents: Read and write だけ
+2. Cloudflareアカウントを用意し、Workerをデプロイする
+
+   ```bash
+   npx wrangler login
+   npm run deploy:worker
+   npx wrangler secret put GITHUB_TOKEN
+   ```
+
+3. Slackアプリを作る（api.slack.com/apps）。Slash Commandsで `/gourmegro` を追加し、Request URLに `https://<workerのドメイン>/slack/command` を設定してワークスペースにインストール
+4. SlackアプリのSigning SecretをWorkerに登録する
+
+   ```bash
+   npx wrangler secret put SLACK_SIGNING_SECRET
+   ```
+
+5. 必要なら `wrangler.toml` の `SLACK_ALLOWED_CHANNEL_IDS` / `SLACK_ALLOWED_USER_IDS` で実行できるチャンネル・ユーザーを絞る
+
+WorkerはSlackの署名検証（Signing Secret）を行い、不正なリクエストは401で弾く。ローカル確認は `npm run test:worker` と `npm run dev:worker`。
