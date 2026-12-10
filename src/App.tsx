@@ -1,13 +1,21 @@
-﻿import { MouseEvent, useEffect, useMemo, useState } from 'react';
+import { MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Box,
+  Button,
   Chip,
   CircularProgress,
   Container,
+  FormControl,
+  IconButton,
+  InputLabel,
   Link,
+  MenuItem,
   Paper,
+  Select,
+  SelectChangeEvent,
   Stack,
+  TextField,
   ToggleButton,
   ToggleButtonGroup,
   Typography
@@ -30,25 +38,30 @@ L.Icon.Default.mergeOptions({
 
 const defaultLeafletIcon = new L.Icon.Default();
 
-const COMPANY_LOCATION: [number, number] = [35.6338, 139.7156];
-const DEFAULT_ZOOM = 15;
+// BLOCKS MEGURO（東京都品川区上大崎2-15-19）
+const COMPANY_LOCATION: [number, number] = [35.634345, 139.716626];
+const DEFAULT_ZOOM = 16;
+const FAVORITES_KEY = 'gourmegro:favorites';
 
 const companyIcon = L.divIcon({
   className: 'company-pin',
-  html: '<span class="company-pin-dot"></span>',
-  iconSize: [18, 18],
-  iconAnchor: [9, 9]
+  html: '<span class="company-pin-dot" aria-label="会社"></span>',
+  iconSize: [20, 20],
+  iconAnchor: [10, 10]
 });
+
+type SortKey = 'distance' | 'name';
+
+function shopId(shop: ShopRecord): string {
+  return `${shop.name}|${shop.address}|${shop.lat}|${shop.lng}`;
+}
 
 function isCompanyRecord(shop: ShopRecord): boolean {
   return shop.type === 'company';
 }
 
 function sanitizeExternalUrl(rawUrl?: string): string | undefined {
-  if (!rawUrl) {
-    return undefined;
-  }
-
+  if (!rawUrl) return undefined;
   try {
     const parsed = new URL(rawUrl);
     if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
@@ -57,128 +70,231 @@ function sanitizeExternalUrl(rawUrl?: string): string | undefined {
   } catch {
     return undefined;
   }
-
   return undefined;
+}
+
+/** 会社からの直線距離（メートル）。徒歩時間は分速80mの目安。 */
+function distanceMeters(shop: ShopRecord): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const [lat1, lng1] = COMPANY_LOCATION;
+  const dLat = toRad(shop.lat - lat1);
+  const dLng = toRad(shop.lng - lng1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(shop.lat)) * Math.sin(dLng / 2) ** 2;
+  return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function formatDistance(meters: number): string {
+  const walkMinutes = Math.max(1, Math.round(meters / 80));
+  const distance = meters < 1000 ? `${Math.round(meters / 10) * 10}m` : `${(meters / 1000).toFixed(1)}km`;
+  return `会社から約${distance}・徒歩約${walkMinutes}分`;
+}
+
+function googleMapsUrl(shop: ShopRecord): string {
+  const query = encodeURIComponent(`${shop.name} ${shop.address}`);
+  return `https://www.google.com/maps/search/?api=1&query=${query}`;
+}
+
+function initialMealType(): MealType {
+  const hour = new Date().getHours();
+  return hour >= 15 ? 'dinner' : 'lunch';
+}
+
+function loadFavorites(): Set<string> {
+  try {
+    const raw = window.localStorage.getItem(FAVORITES_KEY);
+    return raw ? new Set(JSON.parse(raw) as string[]) : new Set();
+  } catch {
+    return new Set();
+  }
 }
 
 function MapViewportController({
   shops,
-  shouldAutoFit
+  selectedShop,
+  fitSignal
 }: {
   shops: ShopRecord[];
-  shouldAutoFit: boolean;
+  selectedShop: ShopRecord | null;
+  fitSignal: number;
 }) {
   const map = useMap();
+  const lastFitSignal = useRef(-1);
 
   useEffect(() => {
-    if (!shouldAutoFit || shops.length === 0) {
-      map.setView(COMPANY_LOCATION, DEFAULT_ZOOM);
-      return;
+    if (selectedShop) {
+      map.flyTo([selectedShop.lat, selectedShop.lng], Math.max(map.getZoom(), 17), {
+        duration: 0.6
+      });
     }
+  }, [map, selectedShop]);
 
-    if (shops.length === 1) {
-      map.setView([shops[0].lat, shops[0].lng], 16);
-      return;
-    }
-
-    const bounds = L.latLngBounds(shops.map((shop) => [shop.lat, shop.lng] as [number, number]));
-    map.fitBounds(bounds, { padding: [64, 64] });
-  }, [map, shops, shouldAutoFit]);
+  useEffect(() => {
+    if (fitSignal === lastFitSignal.current || shops.length === 0) return;
+    lastFitSignal.current = fitSignal;
+    const points: [number, number][] = [
+      COMPANY_LOCATION,
+      ...shops.map((shop) => [shop.lat, shop.lng] as [number, number])
+    ];
+    map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 17 });
+  }, [map, shops, fitSignal]);
 
   return null;
 }
 
 export default function App() {
-  const [mealType, setMealType] = useState<MealType>('lunch');
+  const [mealType, setMealType] = useState<MealType>(initialMealType);
   const [shops, setShops] = useState<ShopRecord[]>([]);
-  const [hasUserToggledMeal, setHasUserToggledMeal] = useState(false);
-  const [isMapLoading, setIsMapLoading] = useState(true);
   const [isCsvLoading, setIsCsvLoading] = useState(false);
   const [csvError, setCsvError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [genre, setGenre] = useState('all');
+  const [sortKey, setSortKey] = useState<SortKey>('distance');
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [favorites, setFavorites] = useState<Set<string>>(loadFavorites);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [fitSignal, setFitSignal] = useState(0);
+  const markerRefs = useRef(new Map<string, L.Marker>());
 
   const csvPath = useMemo(() => `${import.meta.env.BASE_URL}data/${mealType}.csv`, [mealType]);
 
   useEffect(() => {
     let isCancelled = false;
-
     const loadCsv = async () => {
       setIsCsvLoading(true);
-
       try {
         const response = await fetch(csvPath, { cache: 'no-store' });
-
-        if (!response.ok) {
-          throw new Error(`CSV file was not found (${response.status})`);
-        }
-
-        const text = await response.text();
-        const parsedShops = parseShopCsv(text);
-
+        if (!response.ok) throw new Error(`CSV file was not found (${response.status})`);
+        const parsedShops = parseShopCsv(await response.text());
         if (!isCancelled) {
           setShops(parsedShops);
           setCsvError(null);
+          setFitSignal((value) => value + 1);
         }
       } catch (error) {
         console.error(error);
-
         if (!isCancelled) {
           setShops([]);
-          setCsvError(
-            `Failed to load CSV. Check public/data/${mealType}.csv and the header format.`
-          );
+          setCsvError(`店舗データを読み込めませんでした。public/data/${mealType}.csv を確認してください。`);
         }
       } finally {
-        if (!isCancelled) {
-          setIsCsvLoading(false);
-        }
+        if (!isCancelled) setIsCsvLoading(false);
       }
     };
-
     loadCsv();
-
     return () => {
       isCancelled = true;
     };
   }, [csvPath, mealType]);
 
-  const onMealTypeChange = (_event: MouseEvent<HTMLElement>, value: MealType | null) => {
-    if (value) {
-      setMealType(value);
-      setHasUserToggledMeal(true);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(FAVORITES_KEY, JSON.stringify([...favorites]));
+    } catch {
+      // localStorage が使えない環境ではお気に入りを保持しない
     }
+  }, [favorites]);
+
+  const companyRecord = shops.find(isCompanyRecord);
+  const regularShops = useMemo(() => shops.filter((shop) => !isCompanyRecord(shop)), [shops]);
+  const genres = useMemo(
+    () => [...new Set(regularShops.map((shop) => shop.genre).filter(Boolean))].sort(),
+    [regularShops]
+  );
+
+  const filteredShops = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
+    const filtered = regularShops.filter((shop) => {
+      if (genre !== 'all' && shop.genre !== genre) return false;
+      if (favoritesOnly && !favorites.has(shopId(shop))) return false;
+      if (!normalizedQuery) return true;
+      return [shop.name, shop.genre, shop.address, shop.note]
+        .filter(Boolean)
+        .some((value) => value!.toLowerCase().includes(normalizedQuery));
+    });
+    return [...filtered].sort((a, b) =>
+      sortKey === 'distance'
+        ? distanceMeters(a) - distanceMeters(b)
+        : a.name.localeCompare(b.name, 'ja')
+    );
+  }, [regularShops, query, genre, favoritesOnly, favorites, sortKey]);
+
+  const selectedShop = useMemo(
+    () => filteredShops.find((shop) => shopId(shop) === selectedId) ?? null,
+    [filteredShops, selectedId]
+  );
+
+  const selectShop = useCallback((shop: ShopRecord, scrollIntoView = false) => {
+    const id = shopId(shop);
+    setSelectedId(id);
+    window.setTimeout(() => markerRefs.current.get(id)?.openPopup(), 650);
+    if (scrollIntoView) {
+      document.getElementById(`shop-${CSS.escape(id)}`)?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest'
+      });
+    }
+  }, []);
+
+  const onMealTypeChange = (_event: MouseEvent<HTMLElement>, value: MealType | null) => {
+    if (!value) return;
+    setMealType(value);
+    setGenre('all');
+    setSelectedId(null);
   };
 
-  const hasLoadingOverlay = isMapLoading || isCsvLoading;
-  const companyRecord = shops.find((shop) => isCompanyRecord(shop));
-  const regularShops = shops.filter((shop) => !isCompanyRecord(shop));
+  const pickRandom = () => {
+    if (filteredShops.length === 0) return;
+    const candidates =
+      filteredShops.length > 1
+        ? filteredShops.filter((shop) => shopId(shop) !== selectedId)
+        : filteredShops;
+    selectShop(candidates[Math.floor(Math.random() * candidates.length)], true);
+  };
+
+  const toggleFavorite = (shop: ShopRecord) => {
+    const id = shopId(shop);
+    setFavorites((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const clearFilters = () => {
+    setQuery('');
+    setGenre('all');
+    setFavoritesOnly(false);
+  };
+
+  const mealLabel = mealType === 'lunch' ? 'ランチ' : 'ディナー';
 
   return (
     <Box className="app-shell">
-      <Container maxWidth="lg" sx={{ py: { xs: 2, md: 5 } }}>
+      <Container maxWidth="lg" sx={{ py: { xs: 2, md: 4 } }}>
         <Paper
           elevation={6}
           sx={{
             p: { xs: 2, md: 4 },
             borderRadius: 4,
-            backgroundColor: 'rgba(255, 255, 255, 0.9)',
+            backgroundColor: 'rgba(255, 255, 255, 0.92)',
             border: '1px solid rgba(77, 62, 46, 0.12)'
           }}
         >
           <Stack spacing={2.5}>
-            <Typography
-              component="h1"
-              sx={{
-                fontSize: { xs: '1.6rem', md: '2rem' },
-                fontWeight: 700,
-                letterSpacing: '0.03em'
-              }}
-            >
-              GourMeguro
-            </Typography>
-
-            <Typography color="text.secondary" sx={{ fontSize: { xs: '0.9rem', md: '1rem' } }}>
-              Red: Office location / Blue: Shops
-            </Typography>
+            <Box>
+              <Typography
+                component="h1"
+                sx={{ fontSize: { xs: '1.7rem', md: '2.1rem' }, fontWeight: 700, letterSpacing: '0.03em' }}
+              >
+                GourMegro
+              </Typography>
+              <Typography color="text.secondary">
+                目黒の会社周辺グルメマップ。赤いピンが会社、青いピンがお店です。
+              </Typography>
+            </Box>
 
             <Stack
               direction={{ xs: 'column', md: 'row' }}
@@ -191,177 +307,255 @@ export default function App() {
                 exclusive
                 value={mealType}
                 onChange={onMealTypeChange}
-                sx={{ width: { xs: '100%', md: 'fit-content' } }}
+                aria-label="食事の種類"
+                sx={{ width: { xs: '100%', md: 'fit-content' }, '& .MuiToggleButton-root': { flex: 1 } }}
               >
-                <ToggleButton value="lunch" sx={{ px: 4 }}>
-                  Lunch
-                </ToggleButton>
-                <ToggleButton value="dinner" sx={{ px: 4 }}>
-                  Dinner
-                </ToggleButton>
+                <ToggleButton value="lunch" sx={{ px: 4 }}>ランチ</ToggleButton>
+                <ToggleButton value="dinner" sx={{ px: 4 }}>ディナー</ToggleButton>
               </ToggleButtonGroup>
+              <Button
+                variant="contained"
+                color="secondary"
+                onClick={pickRandom}
+                disabled={filteredShops.length === 0}
+              >
+                今日はここ（ランダム）
+              </Button>
+            </Stack>
 
-              <Stack direction="row" spacing={1}>
-                <Chip
-                  color="primary"
-                  variant="outlined"
-                  label={`Current: ${mealType === 'lunch' ? 'Lunch' : 'Dinner'}`}
-                />
-                <Chip variant="outlined" label={`Shops: ${regularShops.length}`} />
-              </Stack>
+            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+              <TextField
+                label="店名・ジャンル・住所で検索"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                size="small"
+                fullWidth
+              />
+              <FormControl size="small" sx={{ minWidth: 160 }}>
+                <InputLabel id="genre-label">ジャンル</InputLabel>
+                <Select
+                  labelId="genre-label"
+                  label="ジャンル"
+                  value={genre}
+                  onChange={(event: SelectChangeEvent) => setGenre(event.target.value)}
+                >
+                  <MenuItem value="all">すべて</MenuItem>
+                  {genres.map((value) => (
+                    <MenuItem key={value} value={value}>{value}</MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+              <FormControl size="small" sx={{ minWidth: 150 }}>
+                <InputLabel id="sort-label">並び順</InputLabel>
+                <Select
+                  labelId="sort-label"
+                  label="並び順"
+                  value={sortKey}
+                  onChange={(event: SelectChangeEvent) => setSortKey(event.target.value as SortKey)}
+                >
+                  <MenuItem value="distance">会社から近い順</MenuItem>
+                  <MenuItem value="name">店名順</MenuItem>
+                </Select>
+              </FormControl>
+              <ToggleButton
+                value="favorites"
+                selected={favoritesOnly}
+                onChange={() => setFavoritesOnly((value) => !value)}
+                size="small"
+                sx={{ whiteSpace: 'nowrap', px: 2 }}
+              >
+                ★ お気に入りのみ
+              </ToggleButton>
+            </Stack>
+
+            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              <Chip color="primary" variant="outlined" label={`${mealLabel} ${filteredShops.length}件`} />
+              {companyRecord && <Chip variant="outlined" label={`起点：${companyRecord.name}`} />}
+              {selectedShop && <Chip color="secondary" label={`選択中：${selectedShop.name}`} />}
             </Stack>
 
             {csvError && <Alert severity="error">{csvError}</Alert>}
 
-            <Box sx={{ position: 'relative' }}>
-              <Box
-                sx={{
-                  width: '100%',
-                  height: { xs: 360, md: 560 },
-                  borderRadius: 3,
-                  border: '1px solid #d8cebb',
-                  overflow: 'hidden',
-                  boxShadow: 'inset 0 0 0 1px rgba(255, 255, 255, 0.4)',
-                  '& .leaflet-container': {
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1.35fr) minmax(300px, 1fr)' },
+                gap: 2,
+                alignItems: 'start'
+              }}
+            >
+              <Box sx={{ position: 'relative' }}>
+                <Box
+                  sx={{
                     width: '100%',
-                    height: '100%'
-                  }
-                }}
-              >
-                <MapContainer
-                  center={COMPANY_LOCATION}
-                  zoom={DEFAULT_ZOOM}
-                  scrollWheelZoom
-                  whenReady={() => setIsMapLoading(false)}
+                    height: { xs: 380, md: 600 },
+                    borderRadius: 3,
+                    border: '1px solid #d8cebb',
+                    overflow: 'hidden',
+                    '& .leaflet-container': { width: '100%', height: '100%' }
+                  }}
                 >
-                  <TileLayer
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                  />
-                  <MapViewportController shops={shops} shouldAutoFit={hasUserToggledMeal} />
-                  {shops.map((shop) => {
-                    const safeUrl = sanitizeExternalUrl(shop.url);
-                    const markerIconInstance = isCompanyRecord(shop) ? companyIcon : defaultLeafletIcon;
-
-                    return (
-                      <Marker
-                        key={`${shop.name}-${shop.lat}-${shop.lng}`}
-                        position={[shop.lat, shop.lng]}
-                        icon={markerIconInstance}
-                      >
+                  <MapContainer center={COMPANY_LOCATION} zoom={DEFAULT_ZOOM} scrollWheelZoom>
+                    <TileLayer
+                      attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                      url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                    />
+                    <MapViewportController
+                      shops={filteredShops}
+                      selectedShop={selectedShop}
+                      fitSignal={fitSignal}
+                    />
+                    {companyRecord && (
+                      <Marker position={[companyRecord.lat, companyRecord.lng]} icon={companyIcon}>
                         <Popup>
-                          <Stack spacing={0.5} sx={{ minWidth: 200 }}>
-                            {isCompanyRecord(shop) && (
-                              <Chip
-                                size="small"
-                                color="error"
-                                variant="outlined"
-                                label="Office location"
-                                sx={{ width: 'fit-content' }}
-                              />
-                            )}
-                            <Typography sx={{ fontWeight: 700, fontSize: '0.95rem' }}>
-                              {shop.name}
-                            </Typography>
-                            {shop.genre && <Typography variant="body2">Genre: {shop.genre}</Typography>}
-                            {shop.price && <Typography variant="body2">Budget: {shop.price}</Typography>}
-                            {shop.address && <Typography variant="body2">Address: {shop.address}</Typography>}
-                            {shop.note && <Typography variant="body2">{shop.note}</Typography>}
-                            {safeUrl && (
-                              <Link href={safeUrl} target="_blank" rel="noopener noreferrer">
-                                Shop page
-                              </Link>
-                            )}
+                          <Stack spacing={0.5} sx={{ minWidth: 180 }}>
+                            <Chip size="small" color="error" variant="outlined" label="会社" sx={{ width: 'fit-content' }} />
+                            <Typography sx={{ fontWeight: 700 }}>{companyRecord.name}</Typography>
+                            <Typography variant="body2">{companyRecord.address}</Typography>
                           </Stack>
                         </Popup>
                       </Marker>
-                    );
-                  })}
-                </MapContainer>
+                    )}
+                    {filteredShops.map((shop) => {
+                      const id = shopId(shop);
+                      const safeUrl = sanitizeExternalUrl(shop.url);
+                      return (
+                        <Marker
+                          key={id}
+                          position={[shop.lat, shop.lng]}
+                          icon={defaultLeafletIcon}
+                          ref={(marker) => {
+                            if (marker) markerRefs.current.set(id, marker);
+                            else markerRefs.current.delete(id);
+                          }}
+                          eventHandlers={{ click: () => setSelectedId(id) }}
+                        >
+                          <Popup>
+                            <Stack spacing={0.5} sx={{ minWidth: 210 }}>
+                              <Typography sx={{ fontWeight: 700, fontSize: '0.95rem' }}>{shop.name}</Typography>
+                              {shop.genre && <Typography variant="body2">{shop.genre}</Typography>}
+                              <Typography variant="body2">{formatDistance(distanceMeters(shop))}</Typography>
+                              {shop.address && <Typography variant="body2">{shop.address}</Typography>}
+                              {shop.note && <Typography variant="body2">{shop.note}</Typography>}
+                              <Stack direction="row" spacing={1.5}>
+                                <Link href={googleMapsUrl(shop)} target="_blank" rel="noopener noreferrer">
+                                  Googleマップで開く
+                                </Link>
+                                {safeUrl && (
+                                  <Link href={safeUrl} target="_blank" rel="noopener noreferrer">
+                                    店舗ページ
+                                  </Link>
+                                )}
+                              </Stack>
+                            </Stack>
+                          </Popup>
+                        </Marker>
+                      );
+                    })}
+                  </MapContainer>
+                </Box>
+                {isCsvLoading && (
+                  <Stack
+                    alignItems="center"
+                    justifyContent="center"
+                    sx={{
+                      position: 'absolute',
+                      inset: 0,
+                      backgroundColor: 'rgba(252, 249, 243, 0.65)',
+                      borderRadius: 3
+                    }}
+                  >
+                    <CircularProgress color="secondary" />
+                  </Stack>
+                )}
               </Box>
 
-              {hasLoadingOverlay && (
-                <Stack
-                  alignItems="center"
-                  justifyContent="center"
-                  sx={{
-                    position: 'absolute',
-                    inset: 0,
-                    backdropFilter: 'blur(1px)',
-                    backgroundColor: 'rgba(252, 249, 243, 0.65)'
-                  }}
-                >
-                  <CircularProgress color="secondary" />
-                </Stack>
-              )}
+              <Box sx={{ maxHeight: { md: 600 }, overflowY: { md: 'auto' }, pr: { md: 0.5 } }}>
+                <Typography variant="h6" sx={{ mb: 1 }}>{mealLabel}のお店</Typography>
+                {filteredShops.length === 0 && !isCsvLoading ? (
+                  <Stack spacing={1.5} alignItems="flex-start">
+                    <Typography color="text.secondary">
+                      条件に合うお店がありません。検索条件を変えてみてください。
+                    </Typography>
+                    <Button variant="outlined" size="small" onClick={clearFilters}>
+                      条件をリセット
+                    </Button>
+                  </Stack>
+                ) : (
+                  <Stack spacing={1.2}>
+                    {filteredShops.map((shop) => {
+                      const id = shopId(shop);
+                      const safeUrl = sanitizeExternalUrl(shop.url);
+                      const isSelected = id === selectedId;
+                      const isFavorite = favorites.has(id);
+                      return (
+                        <Paper
+                          key={id}
+                          id={`shop-${id}`}
+                          variant="outlined"
+                          onClick={() => selectShop(shop)}
+                          sx={{
+                            p: 1.5,
+                            cursor: 'pointer',
+                            borderColor: isSelected ? 'secondary.main' : '#e0d5c2',
+                            borderWidth: isSelected ? 2 : 1,
+                            backgroundColor: isSelected ? 'rgba(47, 111, 82, 0.06)' : 'transparent'
+                          }}
+                        >
+                          <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
+                            <Typography sx={{ fontWeight: 700 }}>{shop.name}</Typography>
+                            <IconButton
+                              size="small"
+                              aria-label={isFavorite ? `${shop.name}をお気に入りから外す` : `${shop.name}をお気に入りに追加`}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                toggleFavorite(shop);
+                              }}
+                              sx={{ color: isFavorite ? '#e6a817' : 'text.disabled', mt: -0.5 }}
+                            >
+                              {isFavorite ? '★' : '☆'}
+                            </IconButton>
+                          </Stack>
+                          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ my: 0.5 }}>
+                            {shop.genre && <Chip size="small" label={shop.genre} />}
+                            <Chip size="small" variant="outlined" label={formatDistance(distanceMeters(shop))} />
+                            {shop.price && <Chip size="small" variant="outlined" label={shop.price} />}
+                          </Stack>
+                          {shop.address && (
+                            <Typography variant="body2" color="text.secondary">{shop.address}</Typography>
+                          )}
+                          {shop.note && <Typography variant="body2">{shop.note}</Typography>}
+                          <Stack direction="row" spacing={1.5} sx={{ mt: 0.5 }}>
+                            <Link
+                              href={googleMapsUrl(shop)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(event) => event.stopPropagation()}
+                            >
+                              Googleマップで開く
+                            </Link>
+                            {safeUrl && (
+                              <Link
+                                href={safeUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(event) => event.stopPropagation()}
+                              >
+                                店舗ページ
+                              </Link>
+                            )}
+                          </Stack>
+                        </Paper>
+                      );
+                    })}
+                  </Stack>
+                )}
+              </Box>
             </Box>
 
-            {companyRecord && (
-              <Paper variant="outlined" sx={{ p: 1.5, borderColor: '#ef9a9a', backgroundColor: '#fff5f5' }}>
-                <Stack spacing={0.5}>
-                  <Chip
-                    size="small"
-                    color="error"
-                    variant="outlined"
-                    label="Office location"
-                    sx={{ width: 'fit-content' }}
-                  />
-                  <Typography sx={{ fontWeight: 700 }}>{companyRecord.name}</Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    Address: {companyRecord.address}
-                  </Typography>
-                </Stack>
-              </Paper>
-            )}
-
-            <Box>
-              <Typography variant="h6" sx={{ mb: 1 }}>
-                Shop list
-              </Typography>
-
-              {regularShops.length === 0 ? (
-                <Typography color="text.secondary" sx={{ fontSize: '0.95rem' }}>
-                  CSV is empty or failed to load. Check public/data/{mealType}.csv.
-                </Typography>
-              ) : (
-                <Stack spacing={1.2}>
-                  {regularShops.map((shop) => {
-                    const safeUrl = sanitizeExternalUrl(shop.url);
-
-                    return (
-                      <Paper
-                        key={`${shop.name}-${shop.lat}-${shop.lng}`}
-                        variant="outlined"
-                        sx={{ p: 1.5, borderColor: '#e0d5c2' }}
-                      >
-                        <Typography sx={{ fontWeight: 700 }}>{shop.name}</Typography>
-                        {shop.genre && (
-                          <Typography variant="body2" color="text.secondary">
-                            Genre: {shop.genre}
-                          </Typography>
-                        )}
-                        {shop.price && (
-                          <Typography variant="body2" color="text.secondary">
-                            Budget: {shop.price}
-                          </Typography>
-                        )}
-                        {shop.address && (
-                          <Typography variant="body2" color="text.secondary">
-                            Address: {shop.address}
-                          </Typography>
-                        )}
-                        {shop.note && <Typography variant="body2">{shop.note}</Typography>}
-                        {safeUrl && (
-                          <Link href={safeUrl} target="_blank" rel="noopener noreferrer">
-                            Shop page
-                          </Link>
-                        )}
-                      </Paper>
-                    );
-                  })}
-                </Stack>
-              )}
-            </Box>
+            <Typography variant="body2" color="text.secondary">
+              距離は会社からの直線距離、徒歩時間は分速80mでの目安です。営業時間・定休日は店舗ページで確認してください。
+            </Typography>
           </Stack>
         </Paper>
       </Container>

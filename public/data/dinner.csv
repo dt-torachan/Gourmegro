@@ -1,5 +1,9 @@
 name,address,lat,lng,genre,price,note,url,type
-会社（BLOCKS MEGURO）,東京都品川区上大崎2丁目15-19 BLOCKS MEGURO,35.6338,139.7156,会社所在地,,,https://www.google.com/maps?q=35.6338%2C139.7156,company
-炭火ビストロ目黒,東京都品川区上大崎2-18-10,35.63331,139.71463,ビストロ,4000-6000,会社懇親会で使いやすい,https://example.com/meguro-bistro,shop
-焼鳥メグロ横丁,東京都目黒区下目黒1-2-22,35.63203,139.71310,居酒屋,3500-5000,2時間飲み放題あり,https://example.com/meguro-yakitori,shop
-MEGURO SPICE TABLE,東京都品川区上大崎3-3-5,35.63477,139.71724,エスニック,3000-4500,辛さ調整可能,https://example.com/meguro-spice,shop
+会社（BLOCKS MEGURO）,東京都品川区上大崎2-15-19,35.634345,139.716626,会社所在地,,,https://www.blocks-office.jp/meguro/,company
+博多もつ処 煌梨 目黒店,東京都品川区上大崎2-15-19 MG目黒駅前ビル2F,35.634324,139.716608,もつ鍋,,会社と同じビルの2階,http://www.hakata-kirari.jp/,shop
+こめ笑 目黒店,東京都品川区上大崎2-15-19 MG目黒駅前ビル,35.634541,139.716636,和食,,会社と同じビル,https://www.kome-show.com/,shop
+マーダル 目黒店,東京都品川区上大崎2-15-2,35.634713,139.716541,インド・ネパール料理,,目黒駅東口すぐ,https://tabelog.com/tokyo/A1316/A131601/13013196/,shop
+魚金 目黒店,東京都品川区上大崎3-1-1 目黒セントラルスクエア1F,35.633537,139.716797,海鮮居酒屋,,目黒セントラルスクエア1階,https://uokingroup.jp/,shop
+TOKYO DREAM 目黒駅前店,東京都品川区上大崎3-1-1 目黒セントラルスクエア1F,35.633484,139.716609,タイ料理,,目黒セントラルスクエア1階,https://hira-corporation.co.jp/meguro/,shop
+目黒それがし,東京都品川区上大崎2-27-1 サンフェリスタ目黒2F,35.634126,139.714878,居酒屋,,目黒駅西口から徒歩約1分,https://www.soregashi.co.jp/meguro,shop
+ラ メゾン ダミ,東京都品川区上大崎3-4-9 SEIWAビル1F,35.633736,139.718861,フレンチ,,フランス料理店,https://www.neobravo.co.jp/dami.html,shop

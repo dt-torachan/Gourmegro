@@ -42,8 +42,8 @@ body {
 
 .company-pin-dot {
   display: block;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: 999px;
   background: #d32f2f;
   border: 2px solid #ffffff;

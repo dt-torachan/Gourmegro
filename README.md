@@ -1,51 +1,64 @@
-# GourMegro (社員向けグルメマップ)
+# GourMegro（社員向けグルメマップ）
 
-目黒周辺のランチ/ディナー店舗をCSVで管理し、OpenStreetMap上にピン表示するGitHub Pages向けアプリです。
+目黒の会社（BLOCKS MEGURO）周辺のランチ／ディナー店舗をCSVで管理し、OpenStreetMap上にピン表示するGitHub Pages向けアプリです。
+
+## できること
+
+- ランチ／ディナーの切り替え（15時以降はディナーを初期表示）
+- 店名・ジャンル・住所での検索、ジャンル絞り込み
+- 会社からの直線距離と徒歩目安の表示、近い順／店名順の並び替え
+- 一覧と地図ピンの連動（クリックで地図が移動して詳細を表示）
+- 「今日はここ（ランダム）」で絞り込み結果から1店を選ぶ
+- お気に入り登録（ブラウザのlocalStorageに保存）
+- Googleマップ・店舗ページへのリンク
 
 ## 技術スタック
-- React
-- Vite
-- TypeScript
+
+- React / Vite / TypeScript
 - MUI
 - Leaflet + OpenStreetMap
-- GitHub Actions (GitHub Pages デプロイ)
+- GitHub Actions（GitHub Pagesデプロイ）
 
 ## セットアップ
-1. 依存関係をインストール
 
 ```bash
 npm install
-```
-
-2. 開発サーバーを起動
-
-```bash
 npm run dev
 ```
 
+本番ビルドの確認:
+
+```bash
+npm run build
+npm run preview
+```
+
 ## CSV管理
+
 CSVは `public/data` 配下に配置します。
+
 - ランチ: `public/data/lunch.csv`
 - ディナー: `public/data/dinner.csv`
 
-### CSVヘッダー
-1行目は以下のヘッダー固定です。
+1行目のヘッダーは固定です。
 
 ```csv
 name,address,lat,lng,genre,price,note,url,type
 ```
 
 - 必須列: `name`, `lat`, `lng`
-- `type=company` の行は会社所在地として特別扱い
-  - 初回アクセス時の地図中心
-  - 赤色ピンで表示
-- それ以外は `type=shop` （未指定でも通常店舗として扱う）
+- `type=company` の行は会社所在地として特別扱い（赤色ピン、距離計算の起点）
+- それ以外は `type=shop`（未指定でも通常店舗として扱う）
+- 値にカンマを含める場合はダブルクォートで囲む（例: `"1,000円"`）
+- 営業時間・定休日はCSVに持たず、店舗ページへのリンクで確認する運用
 
 ## GitHub Pages公開
+
 1. リポジトリ設定の Pages で Source を `GitHub Actions` に設定
-2. `main` ブランチへ push すると `.github/workflows/deploy.yml` が実行され公開
+2. `master`（または `main`）ブランチへ push すると `.github/workflows/deploy.yml` が実行され公開
 
 ## 運用フロー
+
 1. `public/data/lunch.csv` / `public/data/dinner.csv` を更新
 2. 変更を push
 3. GitHub Pages に自動反映
