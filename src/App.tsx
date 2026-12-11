@@ -743,7 +743,7 @@ export default function App() {
                 onClick={() => setGenre('all')}
                 aria-pressed={genre === 'all'}
               />
-              {[...genres].sort((a, b) => genreCount(b) - genreCount(a) || a.localeCompare(b, 'ja')).map((value) => (
+              {[...genres].filter((value) => genreCount(value) > 0 || genre === value).sort((a, b) => genreCount(b) - genreCount(a) || a.localeCompare(b, 'ja')).map((value) => (
                 <Chip
                   key={value}
                   label={`${value} ${genreCount(value)}`}
