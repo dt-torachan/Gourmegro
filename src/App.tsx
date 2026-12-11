@@ -845,8 +845,8 @@ export default function App() {
                 alignItems: 'start'
               }}
             >
-              <Box sx={{ position: { xs: 'sticky', md: 'relative' }, top: { xs: 8, md: 'auto' }, zIndex: 500 }}>
-                <Box sx={{ position: 'absolute', left: 8, bottom: 8, zIndex: 600, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 2, px: 1.2, py: 0.6, fontSize: '0.72rem', display: 'flex', gap: 1, flexWrap: 'wrap', pointerEvents: 'none' }}>
+              <Box sx={{ position: 'relative', zIndex: 500 }}>
+                <Box sx={{ position: 'absolute', left: 8, bottom: 8, zIndex: 450, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 2, px: 1.2, py: 0.6, fontSize: '0.72rem', display: 'flex', gap: 1, flexWrap: 'wrap', pointerEvents: 'none' }}>
                   <span><span style={{ color: '#d32f2f' }}>●</span> 会社</span>
                   <span><span style={{ color: '#2e7d32' }}>●</span> 営業中</span>
                   <span><span style={{ color: '#757575' }}>●</span> 営業時間外</span>
@@ -866,7 +866,7 @@ export default function App() {
                     '& .leaflet-container': { width: '100%', height: '100%' }
                   }}
                 >
-                  <MapContainer center={COMPANY_LOCATION} zoom={DEFAULT_ZOOM} minZoom={14} scrollWheelZoom={false}>
+                  <MapContainer center={COMPANY_LOCATION} zoom={DEFAULT_ZOOM} minZoom={14} scrollWheelZoom={false} dragging={!(typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches)} touchZoom>
                     <TileLayer
                       attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                       url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -879,7 +879,7 @@ export default function App() {
                     {companyRecord && (
                       <Marker position={[companyRecord.lat, companyRecord.lng]} icon={companyIcon}>
                         <Popup>
-                          <Stack spacing={0.5} sx={{ minWidth: 230 }}>
+                          <Stack spacing={0.4} sx={{ width: 200, maxWidth: '68vw' }}>
                             <Chip size="small" color="error" variant="outlined" label="会社" sx={{ width: 'fit-content' }} />
                             <Typography sx={{ fontWeight: 700 }}>{companyRecord.name}</Typography>
                             <Typography variant="body2">{companyRecord.address}</Typography>
@@ -903,8 +903,8 @@ export default function App() {
                           }}
                           eventHandlers={{ click: () => selectShop(shop, true) }}
                         >
-                          <Popup autoPanPaddingTopLeft={[24, 90]} autoPanPaddingBottomRight={[24, 24]} maxHeight={320}>
-                            <Stack spacing={0.5} sx={{ minWidth: 210 }}>
+                          <Popup autoPanPaddingTopLeft={[16, 60]} autoPanPaddingBottomRight={[16, 16]} maxHeight={300} maxWidth={250} minWidth={0}>
+                            <Stack spacing={0.4} sx={{ width: 215, maxWidth: '68vw', '& .MuiTypography-root': { fontSize: '0.82rem', lineHeight: 1.4, overflowWrap: 'anywhere' } }}>
                               <Typography sx={{ fontWeight: 700, fontSize: '0.95rem' }}>{shop.name}</Typography>
                               {shop.genre && <Typography variant="body2">{shop.genre}</Typography>}
                               <Typography variant="body2">{formatDistance(distanceMeters(shop, origin), originLabel)}</Typography>
