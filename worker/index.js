@@ -8,7 +8,9 @@ import {
   addShop,
   editShop,
   formatShopList,
+  jstNow,
   parseCommand,
+  pickRandomShop,
   parseCsv,
   removeShop,
   serializeCsv,
@@ -188,13 +190,30 @@ async function commitCsv(env, meal, path, sha, rows, message) {
 
 async function handleCommand(env, command, userName) {
   const siteUrl = env.SITE_URL || DEFAULT_SITE_URL;
-  if (command.action === 'url') return SITE_URL_TEXT;
+  if (command.action === 'url') {
+    if (!command.meal) return SITE_URL_TEXT;
+    const params = new URLSearchParams({ meal: command.meal });
+    if (command.genre) params.set('genre', command.genre);
+    return `目黒グルメマップ GourMegro: ${siteUrl}?${params.toString()}`;
+  }
   if (command.action === 'help') return HELP_TEXT;
+  if (command.action === 'search') {
+    const [lunch, dinner] = await Promise.all([fetchCsv(env, 'lunch'), fetchCsv(env, 'dinner')]);
+    return [
+      formatShopList(lunch.rows, 'lunch', command.keyword),
+      formatShopList(dinner.rows, 'dinner', command.keyword)
+    ].join('\n');
+  }
+  if (command.action === 'random') {
+    const meal = command.meal ?? (jstNow().getUTCHours() < 15 ? 'lunch' : 'dinner');
+    const { rows } = await fetchCsv(env, meal);
+    return `${pickRandomShop(rows, meal)}\n地図: ${siteUrl}?meal=${meal}`;
+  }
 
   const { path, sha, rows } = await fetchCsv(env, command.meal);
   const mealLabel = command.meal === 'lunch' ? 'ランチ' : 'ディナー';
 
-  if (command.action === 'list') return formatShopList(rows, command.meal);
+  if (command.action === 'list') return formatShopList(rows, command.meal, command.filter ?? null);
 
   let nextRows;
   let summary;
@@ -207,7 +226,10 @@ async function handleCommand(env, command, userName) {
       lng: coords.lng,
       genre: command.fields.genre,
       url: command.fields.url,
-      note: command.fields.note
+      note: command.fields.note,
+      hours: command.fields.hours ?? '',
+      closed: command.fields.closed ?? '',
+      price: command.fields.price ?? ''
     });
     summary = `${mealLabel}に「${command.name}」を追加しました。`;
   } else if (command.action === 'remove') {
@@ -248,7 +270,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method === 'GET' && url.pathname === '/') {
-      return new Response('GourMegro Slack Worker is running. (geocode v2)', { status: 200 });
+      return new Response('GourMegro Slack Worker is running. (slack v3: random/search/list+)', { status: 200 });
     }
     if (request.method !== 'POST' || url.pathname !== '/slack/command') {
       return new Response('Not found', { status: 404 });
@@ -269,7 +291,7 @@ export default {
     } catch (error) {
       return ephemeral(error.message);
     }
-    if (command.action === 'url') return ephemeral(SITE_URL_TEXT);
+    if (command.action === 'url' && !command.meal) return ephemeral(SITE_URL_TEXT);
     if (command.action === 'help') return ephemeral(HELP_TEXT);
 
     // Slackの3秒制限に引っかからないよう、先に応答して結果はresponse_urlへ送る

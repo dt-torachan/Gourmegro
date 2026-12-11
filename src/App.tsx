@@ -1066,7 +1066,9 @@ export default function App() {
             </Typography>
             {[
               '/gourmegro',
-              '/gourmegro list lunch',
+              '/gourmegro random',
+              '/gourmegro list lunch カレー',
+              '/gourmegro search キーワード',
               '/gourmegro add lunch 店名 | ジャンル | 住所 | URL | メモ',
               '/gourmegro edit lunch 店名 | genre=中華 | hours=11:30-15:00 | closed=日曜',
               '/gourmegro remove lunch 店名'

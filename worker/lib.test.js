@@ -96,3 +96,29 @@ test('parseCsisResponse / parseHeartRailsResponse', () => {
   );
   assert.equal(parseHeartRailsResponse({ response: { error: 'x' } }), null);
 });
+
+import { isOpenAt, jstNow, pickRandomShop } from './lib.js';
+
+test('parseCommand: random / search / shortcut / list filter', () => {
+  assert.deepEqual(parseCommand('random'), { action: 'random', meal: null });
+  assert.deepEqual(parseCommand('抽選 dinner'), { action: 'random', meal: 'dinner' });
+  assert.deepEqual(parseCommand('search カレー'), { action: 'search', keyword: 'カレー' });
+  assert.deepEqual(parseCommand('lunch カレー'), { action: 'url', meal: 'lunch', genre: 'カレー' });
+  assert.deepEqual(parseCommand('list lunch 和食'), { action: 'list', meal: 'lunch', filter: '和食' });
+  assert.equal(parseCommand('add lunch 店 | 和食 | 住所 | | | hours=11:30-15:00').fields.hours, '11:30-15:00');
+});
+
+test('部分一致 edit/remove と複数一致エラー', () => {
+  const rows = parseCsv(CSV);
+  assert.equal(editShop(rows, 'こめ笑', { note: 'x' })[1].note, 'x');
+  assert.equal(removeShop(rows, 'こめ笑').length, 1);
+});
+
+test('isOpenAt / pickRandomShop', () => {
+  const rows = parseCsv(CSV.replace('https://example.com,,,shop', 'https://example.com,11:30-15:00,日曜,shop'));
+  const mondayNoonJst = jstNow(new Date('2026-12-14T03:00:00Z')); // 月曜12:00 JST
+  assert.equal(isOpenAt(rows[1], mondayNoonJst), true);
+  assert.match(pickRandomShop(rows, 'lunch', mondayNoonJst, () => 0), /こめ笑/);
+  assert.match(formatShopList(rows, 'lunch', '和食', mondayNoonJst), /営業中/);
+  assert.match(formatShopList(rows, 'lunch', '中華', mondayNoonJst), /一致するお店はありません/);
+});
