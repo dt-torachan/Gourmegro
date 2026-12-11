@@ -208,7 +208,7 @@ function MapViewportController({
       COMPANY_LOCATION,
       ...shops.map((shop) => [shop.lat, shop.lng] as [number, number])
     ];
-    map.fitBounds(L.latLngBounds(points), { padding: [36, 36], maxZoom: 17 });
+    map.fitBounds(L.latLngBounds(points), { paddingTopLeft: [36, 110], paddingBottomRight: [36, 36], maxZoom: 17 });
   }, [map, shops, fitSignal]);
 
   const shopsKey = shops.map((shop) => shopId(shop)).join(',');
@@ -223,7 +223,7 @@ function MapViewportController({
         COMPANY_LOCATION,
         ...shops.map((shop) => [shop.lat, shop.lng] as [number, number])
       ];
-      map.fitBounds(L.latLngBounds(points), { padding: [36, 36], maxZoom: 17 });
+      map.fitBounds(L.latLngBounds(points), { paddingTopLeft: [36, 110], paddingBottomRight: [36, 36], maxZoom: 17 });
     }, 450);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -481,6 +481,7 @@ export default function App() {
   const onMealTypeChange = (_event: MouseEvent<HTMLElement>, value: MealType | null) => {
     if (!value) return;
     setMealType(value);
+    setGenreNotice(null);
     setSelectedId(null);
     setRandomResultId(null);
     setRandomTime('now');
@@ -739,7 +740,7 @@ export default function App() {
                 onClick={() => setGenre('all')}
                 aria-pressed={genre === 'all'}
               />
-              {genres.map((value) => (
+              {[...genres].sort((a, b) => genreCount(b) - genreCount(a) || a.localeCompare(b, 'ja')).map((value) => (
                 <Chip
                   key={value}
                   label={`${value} ${genreCount(value)}`}
