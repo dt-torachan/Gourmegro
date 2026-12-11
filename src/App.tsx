@@ -211,6 +211,24 @@ function MapViewportController({
     map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 17 });
   }, [map, shops, fitSignal]);
 
+  const shopsKey = shops.map((shop) => shopId(shop)).join(',');
+  const lastShopsKey = useRef('');
+  useEffect(() => {
+    if (!shopsKey || shopsKey === lastShopsKey.current) return;
+    const isFirst = lastShopsKey.current === '';
+    lastShopsKey.current = shopsKey;
+    if (isFirst || selectedShop) return;
+    const timer = window.setTimeout(() => {
+      const points: [number, number][] = [
+        COMPANY_LOCATION,
+        ...shops.map((shop) => [shop.lat, shop.lng] as [number, number])
+      ];
+      map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 17 });
+    }, 450);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, shopsKey]);
+
   return null;
 }
 
@@ -537,7 +555,7 @@ export default function App() {
                 GourMegro
               </Typography>
               <Typography color="text.secondary">
-                目黒の会社周辺グルメマップ。赤いピンが会社、緑のピンがお店です。
+                目黒の会社周辺グルメマップ。赤＝会社、緑＝営業中、灰＝営業時間外、オレンジ＝選択中、★＝お気に入り。
               </Typography>
             </Box>
 
@@ -721,7 +739,7 @@ export default function App() {
                 <Stack direction="column" spacing={1.5}>
                   <Box>
                     <Typography variant="body2" color="text.secondary">今日はここ</Typography>
-                    <Typography sx={{ fontWeight: 700, fontSize: '1.15rem' }}>{randomResult.name}</Typography>
+                    <Typography sx={{ fontWeight: 700, fontSize: '1.15rem', wordBreak: 'keep-all' }}>{randomResult.name}</Typography>
                     <Typography variant="body2">
                       {randomResult.genre}・{formatDistance(distanceMeters(randomResult, origin), originLabel)}
                       {randomResult.hours ? `・${randomResult.hours}` : ''}
@@ -896,7 +914,9 @@ export default function App() {
                             borderColor: isSelected ? 'secondary.main' : '#e0d5c2',
                             borderWidth: isSelected ? 2 : 1,
                             backgroundColor: isSelected ? 'rgba(47, 111, 82, 0.06)' : 'transparent',
-                            opacity: openStatus(shop) === false && !isSelected ? 0.72 : 1
+                            opacity: openStatus(shop) === false && !isSelected ? 0.72 : 1,
+                            transition: 'box-shadow 0.15s, border-color 0.15s',
+                            '&:hover': { boxShadow: 2, borderColor: 'secondary.main' }
                           }}
                         >
                           <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
