@@ -413,6 +413,20 @@ export default function App() {
     });
   }, [regularShops, query, genre, favoritesOnly, favorites, sortKey, walkMinutes, openNowOnly]);
 
+  const baseShops = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
+    return regularShops.filter((shop) => {
+      if (favoritesOnly && !favorites.has(shopId(shop))) return false;
+      if (walkMinutes && distanceMeters(shop, origin) / 80 > walkMinutes) return false;
+      if (openNowOnly && openStatus(shop) !== true) return false;
+      if (!normalizedQuery) return true;
+      return [shop.name, shop.genre, shop.address, shop.note]
+        .filter(Boolean)
+        .some((value) => value!.toLowerCase().includes(normalizedQuery));
+    });
+  }, [regularShops, query, favoritesOnly, favorites, walkMinutes, openNowOnly, origin]);
+  const genreCount = (value: string) => baseShops.filter((shop) => shop.genre === value).length;
+
   const pinPositions = useMemo(() => displayPositions(filteredShops), [filteredShops]);
   const randomResult = useMemo(
     () => filteredShops.find((shop) => shopId(shop) === randomResultId) ?? null,
@@ -707,7 +721,7 @@ export default function App() {
 
             <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap className="filter-chips">
               <Chip
-                label="全ジャンル"
+                label={`全ジャンル ${baseShops.length}`}
                 color={genre === 'all' ? 'primary' : 'default'}
                 variant={genre === 'all' ? 'filled' : 'outlined'}
                 onClick={() => setGenre('all')}
@@ -716,7 +730,8 @@ export default function App() {
               {genres.map((value) => (
                 <Chip
                   key={value}
-                  label={`${value} ${shops.filter((shop) => shop.type !== 'company' && shop.genre === value).length}`}
+                  label={`${value} ${genreCount(value)}`}
+                  disabled={genreCount(value) === 0 && genre !== value}
                   color={genre === value ? 'primary' : 'default'}
                   variant={genre === value ? 'filled' : 'outlined'}
                   onClick={() => setGenre(genre === value ? 'all' : value)}
@@ -833,7 +848,7 @@ export default function App() {
                     {companyRecord && (
                       <Marker position={[companyRecord.lat, companyRecord.lng]} icon={companyIcon}>
                         <Popup>
-                          <Stack spacing={0.5} sx={{ minWidth: 180 }}>
+                          <Stack spacing={0.5} sx={{ minWidth: 230 }}>
                             <Chip size="small" color="error" variant="outlined" label="会社" sx={{ width: 'fit-content' }} />
                             <Typography sx={{ fontWeight: 700 }}>{companyRecord.name}</Typography>
                             <Typography variant="body2">{companyRecord.address}</Typography>

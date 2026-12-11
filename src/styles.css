@@ -111,3 +111,6 @@ body {
 .leaflet-popup-content-wrapper { background: #ffffff; opacity: 1; box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
 .leaflet-popup-tip { background: #ffffff; }
 .leaflet-popup-content { margin: 12px 14px; line-height: 1.45; }
+
+.leaflet-fade-anim .leaflet-popup { transition: none; }
+.leaflet-popup-close-button { font-size: 20px !important; color: #424242 !important; padding: 6px 8px 0 0 !important; }
