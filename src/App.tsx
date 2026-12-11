@@ -599,7 +599,7 @@ export default function App() {
           }}
         >
           <Stack spacing={{ xs: 1, md: 1.4 }}>
-            <Stack direction="row" spacing={1.5} alignItems="baseline" flexWrap="wrap" useFlexGap>
+            <Stack direction="row" spacing={1.5} alignItems="baseline" flexWrap="wrap" useFlexGap sx={{ px: { xs: 0.75, md: 0 }, pt: { xs: 0.75, md: 0 } }}>
               <Typography
                 component="h1"
                 sx={{ fontSize: { xs: '1.4rem', md: '2.1rem' }, fontWeight: 700, letterSpacing: '0.03em', lineHeight: 1.2 }}
@@ -717,7 +717,7 @@ export default function App() {
                   value={sortKey}
                   onChange={(event: SelectChangeEvent) => setSortKey(event.target.value as SortKey)}
                 >
-                  <MenuItem value="distance">会社から近い順</MenuItem>
+                  <MenuItem value="distance">近い順</MenuItem>
                   <MenuItem value="favorites">お気に入り優先</MenuItem>
                   <MenuItem value="name">店名順</MenuItem>
                 </Select>
