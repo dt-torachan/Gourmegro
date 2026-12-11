@@ -1077,15 +1077,15 @@ export default function App() {
               <Paper
                 key={command}
                 variant="outlined"
-                sx={{ p: 1, pl: 1.5, display: 'flex', alignItems: 'center', gap: 1 }}
+                sx={{ p: 1, pl: 1.5, display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 0.5 }}
               >
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Box component="code" sx={{ display: 'block', fontFamily: 'monospace', fontSize: '0.85rem', wordBreak: 'break-all' }}>
+                  <Box component="code" sx={{ display: 'block', fontFamily: 'monospace', fontSize: '0.85rem', whiteSpace: 'pre-wrap', overflowWrap: 'break-word', wordBreak: 'normal' }}>
                     {command}
                   </Box>
                   <Typography variant="caption" color="text.secondary">{description}</Typography>
                 </Box>
-                <Button size="small" variant="outlined" onClick={() => copyCommand(command)} sx={{ flexShrink: 0 }}>
+                <Button size="small" variant="outlined" onClick={() => copyCommand(command)} sx={{ alignSelf: 'flex-end' }}>
                   {copiedCommand === command ? 'コピー済み' : 'コピー'}
                 </Button>
               </Paper>
