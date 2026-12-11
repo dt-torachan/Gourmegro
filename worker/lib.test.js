@@ -15,9 +15,9 @@ import {
   parseHeartRailsResponse
 } from './lib.js';
 
-const CSV = `name,address,lat,lng,genre,price,note,url,type
-会社（BLOCKS MEGURO）,東京都品川区上大崎2-15-19,35.634345,139.716626,会社所在地,,,https://example.com,company
-こめ笑 目黒店,東京都品川区上大崎2-15-19,35.634541,139.716636,和食,,会社と同じビル,https://example.com,shop
+const CSV = `name,address,lat,lng,genre,price,note,url,hours,closed,type
+会社（BLOCKS MEGURO）,東京都品川区上大崎2-15-19,35.634345,139.716626,会社所在地,,,https://example.com,,,company
+こめ笑 目黒店,東京都品川区上大崎2-15-19,35.634541,139.716636,和食,,会社と同じビル,https://example.com,,,shop
 `;
 
 test('parseCommand: add', () => {

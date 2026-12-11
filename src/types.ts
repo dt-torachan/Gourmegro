@@ -11,5 +11,7 @@ export type ShopRecord = {
   price?: string;
   note?: string;
   url?: string;
+  hours?: string;
+  closed?: string;
   type?: ShopKind;
 };

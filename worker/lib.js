@@ -1,6 +1,6 @@
 // SlackコマンドのパースとCSV編集の純粋ロジック（Worker本体から分離してテスト可能にする）
 
-export const CSV_HEADERS = ['name', 'address', 'lat', 'lng', 'genre', 'price', 'note', 'url', 'type'];
+export const CSV_HEADERS = ['name', 'address', 'lat', 'lng', 'genre', 'price', 'note', 'url', 'hours', 'closed', 'type'];
 
 const MEAL_ALIASES = {
   lunch: 'lunch',
@@ -15,7 +15,7 @@ export const HELP_TEXT = [
   '使い方:',
   '`/gourmegro list lunch` … ランチ一覧（dinner / ランチ / ディナーも可）',
   '`/gourmegro add lunch 店名 | ジャンル | 住所 | URL | メモ` … 追加（URLとメモは省略可、住所から座標を自動取得）',
-  '`/gourmegro edit lunch 店名 | genre=中華 | note=メモ | url=https://...` … 編集（name/address/price/genre/note/url）',
+  '`/gourmegro edit lunch 店名 | genre=中華 | note=メモ | url=https://...` … 編集（name/address/price/genre/note/url/hours/closed）',
   '`/gourmegro remove lunch 店名` … 削除'
 ].join('\n');
 
@@ -64,8 +64,8 @@ export function parseCommand(text) {
     const match = part.match(/^([a-z]+)\s*=\s*(.*)$/);
     if (!match) throw new Error(`編集項目は key=value 形式で指定してください: ${part}`);
     const [, key, value] = match;
-    if (!['name', 'address', 'genre', 'price', 'note', 'url'].includes(key)) {
-      throw new Error(`編集できない項目です: ${key}（name/address/genre/price/note/url のみ）`);
+    if (!['name', 'address', 'genre', 'price', 'note', 'url', 'hours', 'closed'].includes(key)) {
+      throw new Error(`編集できない項目です: ${key}（name/address/genre/price/note/url/hours/closed のみ）`);
     }
     fields[key] = value;
   }
@@ -147,7 +147,7 @@ export function addShop(rows, shop) {
   if (findShopIndex(rows, shop.name) >= 0) {
     throw new Error(`「${shop.name}」は既に登録されています。edit で編集してください。`);
   }
-  return [...rows, { price: '', type: 'shop', ...shop }];
+  return [...rows, { price: '', hours: '', closed: '', type: 'shop', ...shop }];
 }
 
 export function removeShop(rows, name) {

@@ -88,6 +88,8 @@ export function parseShopCsv(csvText: string): ShopRecord[] {
       price: row.price ?? '',
       note: row.note ?? '',
       url: row.url ?? '',
+      hours: row.hours ?? '',
+      closed: row.closed ?? '',
       type
     });
   });

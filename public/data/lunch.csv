@@ -1,11 +1,11 @@
-name,address,lat,lng,genre,price,note,url,type
-会社（BLOCKS MEGURO）,東京都品川区上大崎2-15-19,35.634345,139.716626,会社所在地,,,https://www.blocks-office.jp/meguro/,company
-こめ笑 目黒店,東京都品川区上大崎2-15-19 MG目黒駅前ビル,35.634541,139.716636,和食,,会社と同じビル,https://www.kome-show.com/,shop
-マーダル 目黒店,東京都品川区上大崎2-15-2,35.634713,139.716541,インド・ネパール料理,,目黒駅東口すぐ,https://tabelog.com/tokyo/A1316/A131601/13013196/,shop
-Soup Stock Tokyo アトレ目黒1店,東京都品川区上大崎2-16-9 アトレ目黒1 1F,35.634076,139.716135,スープ・カフェ,,アトレ目黒1の1階,https://www.soup-stock-tokyo.com/store/detail/?id=1032,shop
-魚金 目黒店,東京都品川区上大崎3-1-1 目黒セントラルスクエア1F,35.633537,139.716797,海鮮,,目黒セントラルスクエア1階,https://uokingroup.jp/,shop
-TOKYO DREAM 目黒駅前店,東京都品川区上大崎3-1-1 目黒セントラルスクエア1F,35.633484,139.716609,タイ料理,,目黒セントラルスクエア1階,https://hira-corporation.co.jp/meguro/,shop
-SPICECURRY KERAKU,東京都品川区上大崎3-3-1,35.633773,139.717618,カレー,,スパイスカレー専門店,https://kerakuspicecurry.com/,shop
-目黒 つしま食堂,東京都品川区上大崎2-18-20 中銀目黒駅前マンシオンB1,35.636110,139.714588,和食・定食,,地下1階の食堂,https://www.instagram.com/tsushima_syokudo,shop
-恵山,東京都目黒区目黒1-5-16 目黒アイワビル3F,35.634668,139.712980,中華,,目黒アイワビル3階,,shop
-とんかつ 大宝,東京都目黒区目黒1-6-15,35.634410,139.711800,とんかつ,,とんかつ専門店,http://www.tonkatsu-taihou.jp/,shop
+name,address,lat,lng,genre,price,note,url,hours,closed,type
+会社（BLOCKS MEGURO）,東京都品川区上大崎2-15-19,35.634345,139.716626,会社所在地,,,https://www.blocks-office.jp/meguro/,,,company
+こめ笑 目黒店,東京都品川区上大崎2-15-19 MG目黒駅前ビル,35.634541,139.716636,和食,,会社と同じビル,https://www.kome-show.com/,8:30-16:00,不定休,shop
+マーダル 目黒店,東京都品川区上大崎2-15-2,35.634713,139.716541,インド・ネパール料理,,目黒駅東口すぐ,https://tabelog.com/tokyo/A1316/A131601/13013196/,12:00-15:00,日曜,shop
+Soup Stock Tokyo アトレ目黒1店,東京都品川区上大崎2-16-9 アトレ目黒1 1F,35.634076,139.716135,スープ・カフェ,,アトレ目黒1の1階,https://www.soup-stock-tokyo.com/store/detail/?id=1032,平日8:00-22:00 土日祝10:00-21:00,不定休,shop
+魚金 目黒店,東京都品川区上大崎3-1-1 目黒セントラルスクエア1F,35.633537,139.716797,海鮮,,目黒セントラルスクエア1階,https://uokingroup.jp/,11:30-23:00,無休,shop
+TOKYO DREAM 目黒駅前店,東京都品川区上大崎3-1-1 目黒セントラルスクエア1F,35.633484,139.716609,タイ料理,,目黒セントラルスクエア1階,https://hira-corporation.co.jp/meguro/,11:00-22:30,無休,shop
+SPICECURRY KERAKU,東京都品川区上大崎3-3-1,35.633773,139.717618,カレー,,スパイスカレー専門店,https://kerakuspicecurry.com/,11:00-17:00,無休,shop
+目黒 つしま食堂,東京都品川区上大崎2-18-20 中銀目黒駅前マンシオンB1,35.636110,139.714588,和食・定食,,地下1階の食堂,https://www.instagram.com/tsushima_syokudo,11:30-15:00,無休,shop
+恵山,東京都目黒区目黒1-5-16 目黒アイワビル3F,35.634668,139.712980,中華,,目黒アイワビル3階（ランチ営業は要確認）,,17:00-23:00,日曜,shop
+とんかつ 大宝,東京都目黒区目黒1-6-15,35.634410,139.711800,とんかつ,,とんかつ専門店,http://www.tonkatsu-taihou.jp/,11:30-15:00,不定休,shop

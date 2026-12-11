@@ -43,14 +43,14 @@ CSVは `public/data` 配下に配置します。
 1行目のヘッダーは固定です。
 
 ```csv
-name,address,lat,lng,genre,price,note,url,type
+name,address,lat,lng,genre,price,note,url,hours,closed,type
 ```
 
 - 必須列: `name`, `lat`, `lng`
 - `type=company` の行は会社所在地として特別扱い（赤色ピン、距離計算の起点）
 - それ以外は `type=shop`（未指定でも通常店舗として扱う）
 - 値にカンマを含める場合はダブルクォートで囲む（例: `"1,000円"`）
-- 営業時間・定休日はCSVに持たず、店舗ページへのリンクで確認する運用
+- `hours` は `11:30-15:00` 形式（`平日8:00-22:00 土日祝10:00-21:00` のような曜日別も可）、`closed` は `日曜` `無休` `不定休` など。画面の「今開いてる」判定に使う（2026-12-11時点の公開情報。変更時はSlackのeditで `hours=` `closed=` を更新できる）
 
 ## GitHub Pages公開
 

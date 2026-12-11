@@ -6,8 +6,12 @@ import {
   Chip,
   CircularProgress,
   Container,
+  Dialog,
+  DialogContent,
+  DialogTitle,
   FormControl,
   IconButton,
+  InputAdornment,
   InputLabel,
   Link,
   MenuItem,
@@ -21,22 +25,19 @@ import {
   Typography
 } from '@mui/material';
 import L from 'leaflet';
-import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
-import markerIcon from 'leaflet/dist/images/marker-icon.png';
-import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
 import { MealType, ShopRecord } from './types';
 import { parseShopCsv } from './utils/csv';
 
-delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: unknown })._getIconUrl;
-
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: markerIcon2x,
-  iconUrl: markerIcon,
-  shadowUrl: markerShadow
-});
-
-const defaultLeafletIcon = new L.Icon.Default();
+function shopPinIcon(selected: boolean, favorite: boolean): L.DivIcon {
+  const size = selected ? 34 : 24;
+  return L.divIcon({
+    className: 'shop-pin',
+    html: `<span class="shop-pin-dot${selected ? ' is-selected' : ''}">${favorite ? '★' : ''}</span>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2]
+  });
+}
 
 // BLOCKS MEGURO（東京都品川区上大崎2-15-19）
 const COMPANY_LOCATION: [number, number] = [35.634345, 139.716626];
@@ -50,7 +51,7 @@ const companyIcon = L.divIcon({
   iconAnchor: [10, 10]
 });
 
-type SortKey = 'distance' | 'name';
+type SortKey = 'distance' | 'name' | 'favorites';
 
 function shopId(shop: ShopRecord): string {
   return `${shop.name}|${shop.address}|${shop.lat}|${shop.lng}`;
@@ -110,6 +111,56 @@ function loadFavorites(): Set<string> {
   }
 }
 
+const WEEKDAY_CHARS = ['日', '月', '火', '水', '木', '金', '土'];
+
+/** hours/closed から現在の営業状態を判定する。判定できない場合は null。 */
+function openStatus(shop: ShopRecord, now = new Date()): boolean | null {
+  if (!shop.hours) return null;
+  const closed = shop.closed ?? '';
+  if (closed && !closed.includes('無休') && !closed.includes('不定休') && !closed.includes('なし')) {
+    if (closed.includes(WEEKDAY_CHARS[now.getDay()])) return false;
+  }
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  const isWeekend = now.getDay() === 0 || now.getDay() === 6;
+  for (const segment of shop.hours.split(/\s+/)) {
+    const match = segment.match(/^(平日|土日祝|土日)?(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/);
+    if (!match) continue;
+    const [, scope, sh, sm, eh, em] = match;
+    if (scope === '平日' && isWeekend) continue;
+    if ((scope === '土日祝' || scope === '土日') && !isWeekend) continue;
+    const start = Number(sh) * 60 + Number(sm);
+    let end = Number(eh) * 60 + Number(em);
+    if (end <= start) end += 24 * 60;
+    const current = minutes < start && end > 24 * 60 ? minutes + 24 * 60 : minutes;
+    if (current >= start && current < end) return true;
+  }
+  return false;
+}
+
+/** 近接するピンを円状にずらして重なりを解消する（表示用座標のみ）。 */
+function displayPositions(shops: ShopRecord[]): Map<string, [number, number]> {
+  const result = new Map<string, [number, number]>();
+  const placed: { lat: number; lng: number }[] = [
+    { lat: COMPANY_LOCATION[0], lng: COMPANY_LOCATION[1] }
+  ];
+  for (const shop of shops) {
+    let { lat, lng } = shop;
+    let attempt = 0;
+    const overlaps = () =>
+      placed.some((point) => Math.abs(point.lat - lat) < 0.00035 && Math.abs(point.lng - lng) < 0.00045);
+    while (overlaps() && attempt < 12) {
+      attempt += 1;
+      const angle = (attempt / 6) * Math.PI * 2;
+      const radius = 0.00028 * Math.ceil(attempt / 6);
+      lat = shop.lat + Math.sin(angle) * radius;
+      lng = shop.lng + Math.cos(angle) * radius * 1.25;
+    }
+    placed.push({ lat, lng });
+    result.set(shopId(shop), [lat, lng]);
+  }
+  return result;
+}
+
 function MapViewportController({
   shops,
   selectedShop,
@@ -143,17 +194,28 @@ function MapViewportController({
   return null;
 }
 
+const initialParams = new URLSearchParams(window.location.search);
+
 export default function App() {
-  const [mealType, setMealType] = useState<MealType>(initialMealType);
+  const [mealType, setMealType] = useState<MealType>(
+    initialParams.get('meal') === 'dinner' || initialParams.get('meal') === 'lunch'
+      ? (initialParams.get('meal') as MealType)
+      : initialMealType()
+  );
   const [shops, setShops] = useState<ShopRecord[]>([]);
   const [isCsvLoading, setIsCsvLoading] = useState(false);
   const [csvError, setCsvError] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
-  const [genre, setGenre] = useState('all');
+  const [query, setQuery] = useState(initialParams.get('q') ?? '');
+  const [genre, setGenre] = useState(initialParams.get('genre') ?? 'all');
   const [sortKey, setSortKey] = useState<SortKey>('distance');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [favorites, setFavorites] = useState<Set<string>>(loadFavorites);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [walkMinutes, setWalkMinutes] = useState<number>(Number(initialParams.get('walk')) || 0);
+  const [openNowOnly, setOpenNowOnly] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [isRoulette, setIsRoulette] = useState(false);
+  const [randomResultId, setRandomResultId] = useState<string | null>(null);
   const [fitSignal, setFitSignal] = useState(0);
   const markerRefs = useRef(new Map<string, L.Marker>());
 
@@ -196,10 +258,19 @@ export default function App() {
     }
   }, [favorites]);
 
+  useEffect(() => {
+    const params = new URLSearchParams();
+    params.set('meal', mealType);
+    if (genre !== 'all') params.set('genre', genre);
+    if (query) params.set('q', query);
+    if (walkMinutes) params.set('walk', String(walkMinutes));
+    window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
+  }, [mealType, genre, query, walkMinutes]);
+
   const companyRecord = shops.find(isCompanyRecord);
   const regularShops = useMemo(() => shops.filter((shop) => !isCompanyRecord(shop)), [shops]);
   const genres = useMemo(
-    () => [...new Set(regularShops.map((shop) => shop.genre).filter(Boolean))].sort(),
+    () => [...new Set(regularShops.map((shop) => shop.genre).filter((genre): genre is string => Boolean(genre)))].sort(),
     [regularShops]
   );
 
@@ -208,17 +279,28 @@ export default function App() {
     const filtered = regularShops.filter((shop) => {
       if (genre !== 'all' && shop.genre !== genre) return false;
       if (favoritesOnly && !favorites.has(shopId(shop))) return false;
+      if (walkMinutes && distanceMeters(shop) / 80 > walkMinutes) return false;
+      if (openNowOnly && openStatus(shop) !== true) return false;
       if (!normalizedQuery) return true;
       return [shop.name, shop.genre, shop.address, shop.note]
         .filter(Boolean)
         .some((value) => value!.toLowerCase().includes(normalizedQuery));
     });
-    return [...filtered].sort((a, b) =>
-      sortKey === 'distance'
-        ? distanceMeters(a) - distanceMeters(b)
-        : a.name.localeCompare(b.name, 'ja')
-    );
-  }, [regularShops, query, genre, favoritesOnly, favorites, sortKey]);
+    return [...filtered].sort((a, b) => {
+      if (sortKey === 'name') return a.name.localeCompare(b.name, 'ja');
+      if (sortKey === 'favorites') {
+        const favDiff = Number(favorites.has(shopId(b))) - Number(favorites.has(shopId(a)));
+        if (favDiff !== 0) return favDiff;
+      }
+      return distanceMeters(a) - distanceMeters(b);
+    });
+  }, [regularShops, query, genre, favoritesOnly, favorites, sortKey, walkMinutes, openNowOnly]);
+
+  const pinPositions = useMemo(() => displayPositions(filteredShops), [filteredShops]);
+  const randomResult = useMemo(
+    () => filteredShops.find((shop) => shopId(shop) === randomResultId) ?? null,
+    [filteredShops, randomResultId]
+  );
 
   const selectedShop = useMemo(
     () => filteredShops.find((shop) => shopId(shop) === selectedId) ?? null,
@@ -242,15 +324,33 @@ export default function App() {
     setMealType(value);
     setGenre('all');
     setSelectedId(null);
+    setRandomResultId(null);
   };
 
   const pickRandom = () => {
-    if (filteredShops.length === 0) return;
+    if (filteredShops.length === 0 || isRoulette) return;
     const candidates =
       filteredShops.length > 1
-        ? filteredShops.filter((shop) => shopId(shop) !== selectedId)
+        ? filteredShops.filter((shop) => shopId(shop) !== randomResultId)
         : filteredShops;
-    selectShop(candidates[Math.floor(Math.random() * candidates.length)], true);
+    const winner = candidates[Math.floor(Math.random() * candidates.length)];
+    setIsRoulette(true);
+    setRandomResultId(null);
+    let step = 0;
+    const totalSteps = 14;
+    const tick = () => {
+      step += 1;
+      if (step >= totalSteps) {
+        setIsRoulette(false);
+        setRandomResultId(shopId(winner));
+        selectShop(winner, true);
+        return;
+      }
+      const interim = filteredShops[Math.floor(Math.random() * filteredShops.length)];
+      setSelectedId(shopId(interim));
+      window.setTimeout(tick, 60 + step * 22);
+    };
+    tick();
   };
 
   const toggleFavorite = (shop: ShopRecord) => {
@@ -267,6 +367,8 @@ export default function App() {
     setQuery('');
     setGenre('all');
     setFavoritesOnly(false);
+    setWalkMinutes(0);
+    setOpenNowOnly(false);
   };
 
   const mealLabel = mealType === 'lunch' ? 'ランチ' : 'ディナー';
@@ -313,14 +415,19 @@ export default function App() {
                 <ToggleButton value="lunch" sx={{ px: 4 }}>ランチ</ToggleButton>
                 <ToggleButton value="dinner" sx={{ px: 4 }}>ディナー</ToggleButton>
               </ToggleButtonGroup>
-              <Button
-                variant="contained"
-                color="secondary"
-                onClick={pickRandom}
-                disabled={filteredShops.length === 0}
-              >
-                今日はここ（ランダム）
-              </Button>
+              <Stack direction="row" spacing={1}>
+                <Button variant="outlined" onClick={() => setHelpOpen(true)}>
+                  Slackで編集
+                </Button>
+                <Button
+                  variant="contained"
+                  color="secondary"
+                  onClick={pickRandom}
+                  disabled={filteredShops.length === 0 || isRoulette}
+                >
+                  {isRoulette ? '抽選中…' : '今日はここ（ランダム）'}
+                </Button>
+              </Stack>
             </Stack>
 
             <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
@@ -330,21 +437,16 @@ export default function App() {
                 onChange={(event) => setQuery(event.target.value)}
                 size="small"
                 fullWidth
+                InputProps={{
+                  endAdornment: query ? (
+                    <InputAdornment position="end">
+                      <IconButton size="small" aria-label="検索をクリア" onClick={() => setQuery('')}>
+                        ×
+                      </IconButton>
+                    </InputAdornment>
+                  ) : undefined
+                }}
               />
-              <FormControl size="small" sx={{ minWidth: 160 }}>
-                <InputLabel id="genre-label">ジャンル</InputLabel>
-                <Select
-                  labelId="genre-label"
-                  label="ジャンル"
-                  value={genre}
-                  onChange={(event: SelectChangeEvent) => setGenre(event.target.value)}
-                >
-                  <MenuItem value="all">すべて</MenuItem>
-                  {genres.map((value) => (
-                    <MenuItem key={value} value={value}>{value}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
               <FormControl size="small" sx={{ minWidth: 150 }}>
                 <InputLabel id="sort-label">並び順</InputLabel>
                 <Select
@@ -354,6 +456,7 @@ export default function App() {
                   onChange={(event: SelectChangeEvent) => setSortKey(event.target.value as SortKey)}
                 >
                   <MenuItem value="distance">会社から近い順</MenuItem>
+                  <MenuItem value="favorites">お気に入り優先</MenuItem>
                   <MenuItem value="name">店名順</MenuItem>
                 </Select>
               </FormControl>
@@ -366,7 +469,81 @@ export default function App() {
               >
                 ★ お気に入りのみ
               </ToggleButton>
+              <ToggleButton
+                value="openNow"
+                selected={openNowOnly}
+                onChange={() => setOpenNowOnly((value) => !value)}
+                size="small"
+                sx={{ whiteSpace: 'nowrap', px: 2 }}
+              >
+                今開いてるのみ
+              </ToggleButton>
             </Stack>
+
+            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              <Chip
+                label="全ジャンル"
+                color={genre === 'all' ? 'primary' : 'default'}
+                variant={genre === 'all' ? 'filled' : 'outlined'}
+                onClick={() => setGenre('all')}
+              />
+              {genres.map((value) => (
+                <Chip
+                  key={value}
+                  label={value}
+                  color={genre === value ? 'primary' : 'default'}
+                  variant={genre === value ? 'filled' : 'outlined'}
+                  onClick={() => setGenre(genre === value ? 'all' : value)}
+                />
+              ))}
+            </Stack>
+
+            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              {[
+                { label: '徒歩制限なし', value: 0 },
+                { label: '徒歩3分以内', value: 3 },
+                { label: '徒歩5分以内', value: 5 },
+                { label: '徒歩10分以内', value: 10 }
+              ].map((option) => (
+                <Chip
+                  key={option.value}
+                  label={option.label}
+                  color={walkMinutes === option.value ? 'secondary' : 'default'}
+                  variant={walkMinutes === option.value ? 'filled' : 'outlined'}
+                  onClick={() => setWalkMinutes(option.value)}
+                />
+              ))}
+            </Stack>
+
+            {randomResult && !isRoulette && (
+              <Paper
+                variant="outlined"
+                sx={{ p: 2, borderColor: 'secondary.main', borderWidth: 2, backgroundColor: 'rgba(47, 111, 82, 0.06)' }}
+              >
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'center' }} justifyContent="space-between">
+                  <Box>
+                    <Typography variant="body2" color="text.secondary">今日はここ</Typography>
+                    <Typography sx={{ fontWeight: 700, fontSize: '1.15rem' }}>{randomResult.name}</Typography>
+                    <Typography variant="body2">
+                      {randomResult.genre}・{formatDistance(distanceMeters(randomResult))}
+                      {randomResult.hours ? `・${randomResult.hours}` : ''}
+                    </Typography>
+                  </Box>
+                  <Stack direction="row" spacing={1}>
+                    <Button variant="outlined" onClick={pickRandom}>もう一回</Button>
+                    <Button
+                      variant="contained"
+                      color="secondary"
+                      href={googleMapsUrl(randomResult)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Googleマップで開く
+                    </Button>
+                  </Stack>
+                </Stack>
+              </Paper>
+            )}
 
             <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
               <Chip color="primary" variant="outlined" label={`${mealLabel} ${filteredShops.length}件`} />
@@ -384,11 +561,11 @@ export default function App() {
                 alignItems: 'start'
               }}
             >
-              <Box sx={{ position: 'relative' }}>
+              <Box sx={{ position: { xs: 'sticky', md: 'relative' }, top: { xs: 8, md: 'auto' }, zIndex: 500 }}>
                 <Box
                   sx={{
                     width: '100%',
-                    height: { xs: 380, md: 600 },
+                    height: { xs: 320, md: 600 },
                     borderRadius: 3,
                     border: '1px solid #d8cebb',
                     overflow: 'hidden',
@@ -422,8 +599,9 @@ export default function App() {
                       return (
                         <Marker
                           key={id}
-                          position={[shop.lat, shop.lng]}
-                          icon={defaultLeafletIcon}
+                          position={pinPositions.get(id) ?? [shop.lat, shop.lng]}
+                          icon={shopPinIcon(id === selectedId, favorites.has(id))}
+                          zIndexOffset={id === selectedId ? 1000 : 0}
                           ref={(marker) => {
                             if (marker) markerRefs.current.set(id, marker);
                             else markerRefs.current.delete(id);
@@ -435,6 +613,12 @@ export default function App() {
                               <Typography sx={{ fontWeight: 700, fontSize: '0.95rem' }}>{shop.name}</Typography>
                               {shop.genre && <Typography variant="body2">{shop.genre}</Typography>}
                               <Typography variant="body2">{formatDistance(distanceMeters(shop))}</Typography>
+                              {shop.hours && (
+                                <Typography variant="body2">
+                                  {openStatus(shop) === true ? '営業中' : openStatus(shop) === false ? '営業時間外' : ''}
+                                  {` ${shop.hours}${shop.closed ? `（定休日: ${shop.closed}）` : ''}`}
+                                </Typography>
+                              )}
                               {shop.address && <Typography variant="body2">{shop.address}</Typography>}
                               {shop.note && <Typography variant="body2">{shop.note}</Typography>}
                               <Stack direction="row" spacing={1.5}>
@@ -520,7 +704,15 @@ export default function App() {
                             {shop.genre && <Chip size="small" label={shop.genre} />}
                             <Chip size="small" variant="outlined" label={formatDistance(distanceMeters(shop))} />
                             {shop.price && <Chip size="small" variant="outlined" label={shop.price} />}
+                            {openStatus(shop) === true && <Chip size="small" color="success" label="営業中" />}
+                            {openStatus(shop) === false && <Chip size="small" label="営業時間外" />}
                           </Stack>
+                          {shop.hours && (
+                            <Typography variant="body2" color="text.secondary">
+                              {shop.hours}
+                              {shop.closed ? `（定休日: ${shop.closed}）` : ''}
+                            </Typography>
+                          )}
                           {shop.address && (
                             <Typography variant="body2" color="text.secondary">{shop.address}</Typography>
                           )}
@@ -554,11 +746,35 @@ export default function App() {
             </Box>
 
             <Typography variant="body2" color="text.secondary">
-              距離は会社からの直線距離、徒歩時間は分速80mでの目安です。営業時間・定休日は店舗ページで確認してください。
+              距離は会社からの直線距離、徒歩時間は分速80mでの目安です。営業時間・定休日は公開情報に基づく目安で、臨時休業等は店舗ページで確認してください。
             </Typography>
           </Stack>
         </Paper>
       </Container>
+
+      <Dialog open={helpOpen} onClose={() => setHelpOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle>Slackでお店を編集する</DialogTitle>
+        <DialogContent>
+          <Stack spacing={1.5} sx={{ pb: 1 }}>
+            <Typography variant="body2">
+              Slackで <code>/gourmegro</code> コマンドを使うと、この地図のお店を追加・編集・削除できます。変更はGitHubにcommitされ、数分で地図に反映されます。
+            </Typography>
+            {[
+              '/gourmegro list lunch',
+              '/gourmegro add lunch 店名 | ジャンル | 住所 | URL | メモ',
+              '/gourmegro edit lunch 店名 | genre=中華 | hours=11:30-15:00 | closed=日曜',
+              '/gourmegro remove lunch 店名'
+            ].map((command) => (
+              <Paper key={command} variant="outlined" sx={{ p: 1.5, fontFamily: 'monospace', fontSize: '0.85rem', overflowX: 'auto', whiteSpace: 'nowrap' }}>
+                {command}
+              </Paper>
+            ))}
+            <Typography variant="body2" color="text.secondary">
+              lunch は dinner / ランチ / ディナー でも指定できます。住所から座標は自動取得されます。
+            </Typography>
+          </Stack>
+        </DialogContent>
+      </Dialog>
     </Box>
   );
 }
