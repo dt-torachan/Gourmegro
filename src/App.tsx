@@ -588,28 +588,28 @@ export default function App() {
 
   return (
     <Box className={mealType === 'dinner' ? 'app-shell night-theme' : 'app-shell'}>
-      <Container maxWidth="lg" sx={{ py: { xs: 1.5, md: 2 } }}>
+      <Container maxWidth="lg" sx={{ py: { xs: 1, md: 2 }, px: { xs: 1, sm: 2 } }}>
         <Paper
           elevation={6}
           sx={{
-            p: { xs: 2, md: 3 },
+            p: { xs: 1.5, md: 3 },
             borderRadius: 4,
             backgroundColor: mealType === 'dinner' ? 'rgba(222, 227, 248, 0.97)' : 'rgba(255, 255, 255, 0.92)',
             border: '1px solid rgba(77, 62, 46, 0.12)'
           }}
         >
-          <Stack spacing={1.4}>
-            <Box>
+          <Stack spacing={{ xs: 1, md: 1.4 }}>
+            <Stack direction="row" spacing={1.5} alignItems="baseline" flexWrap="wrap" useFlexGap>
               <Typography
                 component="h1"
-                sx={{ fontSize: { xs: '1.7rem', md: '2.1rem' }, fontWeight: 700, letterSpacing: '0.03em' }}
+                sx={{ fontSize: { xs: '1.4rem', md: '2.1rem' }, fontWeight: 700, letterSpacing: '0.03em', lineHeight: 1.2 }}
               >
                 GourMegro
               </Typography>
-              <Typography color="text.secondary">
-                目黒の会社周辺グルメマップ。
+              <Typography color="text.secondary" sx={{ fontSize: { xs: '0.8rem', md: '1rem' } }}>
+                目黒の会社周辺グルメマップ
               </Typography>
-            </Box>
+            </Stack>
 
             <Stack
               direction={{ xs: 'column', md: 'row' }}
@@ -656,17 +656,17 @@ export default function App() {
                   ディナー
                 </ToggleButton>
               </ToggleButtonGroup>
-              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                <Button variant="outlined" onClick={() => setHelpOpen(true)}>
+              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ width: { xs: '100%', md: 'auto' }, '& .MuiButton-root': { whiteSpace: 'nowrap', px: { xs: 1, md: 2 }, fontSize: { xs: '0.8rem', md: '0.875rem' } } }}>
+                <Button variant="outlined" sx={{ flex: { xs: '1 1 30%', md: 'none' } }} onClick={() => setHelpOpen(true)}>
                   Slackで編集
                 </Button>
-                <Button variant="outlined" onClick={async () => { await copyCommand(window.location.href); setShareCopied(true); window.setTimeout(() => setShareCopied(false), 2000); }}>
+                <Button variant="outlined" sx={{ flex: { xs: '1 1 30%', md: 'none' } }} onClick={async () => { await copyCommand(window.location.href); setShareCopied(true); window.setTimeout(() => setShareCopied(false), 2000); }}>
                   {shareCopied ? 'URLコピー済み' : 'URLをコピー'}
                 </Button>
-                <Button variant={currentLocation ? 'contained' : 'outlined'} onClick={toggleCurrentLocation}>
+                <Button variant={currentLocation ? 'contained' : 'outlined'} sx={{ flex: { xs: '1 1 30%', md: 'none' } }} onClick={toggleCurrentLocation}>
                   {currentLocation ? '会社起点に戻す' : '現在地から測る'}
                 </Button>
-                <FormControl size="small" sx={{ minWidth: 168 }}>
+                <FormControl size="small" sx={{ minWidth: { xs: 0, md: 168 }, flex: { xs: '1 1 40%', md: 'none' } }}>
                   <InputLabel id="random-time-label">ランダム対象時刻</InputLabel>
                   <Select
                     labelId="random-time-label"
@@ -687,6 +687,7 @@ export default function App() {
                 <Button
                   variant="contained"
                   color="secondary"
+                  sx={{ flex: { xs: '1 1 50%', md: 'none' }, py: { xs: 1, md: 0.75 } }}
                   onClick={pickRandom}
                   disabled={filteredShops.length === 0 || isRoulette}
                 >
@@ -695,13 +696,13 @@ export default function App() {
               </Stack>
             </Stack>
 
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
+            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
               <TextField
                 label="店名・ジャンル・住所で検索"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 size="small"
-                fullWidth
+                sx={{ flex: { xs: '1 1 100%', sm: '1 1 auto' } }}
                 InputProps={{
                   endAdornment: query ? (
                     <InputAdornment position="end">
@@ -712,7 +713,7 @@ export default function App() {
                   ) : undefined
                 }}
               />
-              <FormControl size="small" sx={{ minWidth: 196 }}>
+              <FormControl size="small" sx={{ minWidth: { xs: 0, sm: 196 }, flex: { xs: '1 1 40%', sm: 'none' } }}>
                 <InputLabel id="sort-label">並び順</InputLabel>
                 <Select
                   labelId="sort-label"
@@ -730,7 +731,7 @@ export default function App() {
                 selected={favoritesOnly}
                 onChange={() => setFavoritesOnly((value) => !value)}
                 size="small"
-                sx={{ whiteSpace: 'nowrap', px: 2, '&.Mui-selected': { backgroundColor: 'secondary.main', color: '#fff', '&:hover': { backgroundColor: 'secondary.dark' } } }}
+                sx={{ whiteSpace: 'nowrap', px: { xs: 1, sm: 2 }, flex: { xs: '1 1 25%', sm: 'none' }, fontSize: { xs: '0.8rem', sm: '0.875rem' }, '&.Mui-selected': { backgroundColor: 'secondary.main', color: '#fff', '&:hover': { backgroundColor: 'secondary.dark' } } }}
               >
                 ★ お気に入りのみ
               </ToggleButton>
@@ -739,13 +740,13 @@ export default function App() {
                 selected={openNowOnly}
                 onChange={() => setOpenNowOnly((value) => !value)}
                 size="small"
-                sx={{ whiteSpace: 'nowrap', px: 2, '&.Mui-selected': { backgroundColor: 'secondary.main', color: '#fff', '&:hover': { backgroundColor: 'secondary.dark' } } }}
+                sx={{ whiteSpace: 'nowrap', px: { xs: 1, sm: 2 }, flex: { xs: '1 1 25%', sm: 'none' }, fontSize: { xs: '0.8rem', sm: '0.875rem' }, '&.Mui-selected': { backgroundColor: 'secondary.main', color: '#fff', '&:hover': { backgroundColor: 'secondary.dark' } } }}
               >
                 今開いてるのみ
               </ToggleButton>
             </Stack>
 
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap alignItems="center" className="filter-chips">
+            <Stack direction="row" spacing={1} alignItems="center" className="filter-chips" sx={{ flexWrap: { xs: 'nowrap', md: 'wrap' }, overflowX: { xs: 'auto', md: 'visible' }, pb: { xs: 0.5, md: 0 }, mx: { xs: -0.5, md: 0 }, px: { xs: 0.5, md: 0 }, '& .MuiChip-root': { flexShrink: 0 } }}>
               <Typography variant="caption" color="text.secondary">ジャンル</Typography>
               <Chip
                 label={`全ジャンル ${baseShops.length}`}
@@ -766,7 +767,7 @@ export default function App() {
                 />
               ))}
               </Stack>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap alignItems="center" className="filter-chips">
+            <Stack direction="row" spacing={1} alignItems="center" className="filter-chips" sx={{ flexWrap: { xs: 'nowrap', md: 'wrap' }, overflowX: { xs: 'auto', md: 'visible' }, pb: { xs: 0.5, md: 0 }, mx: { xs: -0.5, md: 0 }, px: { xs: 0.5, md: 0 }, '& .MuiChip-root': { flexShrink: 0 } }}>
               <Typography variant="caption" color="text.secondary">徒歩</Typography>
               {[
                 { label: '徒歩制限なし', value: 0 },
