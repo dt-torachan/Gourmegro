@@ -475,14 +475,14 @@ export default function App() {
     [filteredShops, selectedId]
   );
 
-  const selectShop = useCallback((shop: ShopRecord, scrollIntoView = false, keepRandom = false) => {
+  const selectShop = useCallback((shop: ShopRecord, scrollIntoView = false, keepRandom = false, openPopup = true) => {
     const id = shopId(shop);
     if (!keepRandom) setRandomResultId((current) => (current === id ? current : null));
     markerRefs.current.forEach((marker, markerId) => {
       if (markerId !== id) marker.closePopup();
     });
     setSelectedId(id);
-    window.setTimeout(() => markerRefs.current.get(id)?.openPopup(), 650);
+    if (openPopup) window.setTimeout(() => markerRefs.current.get(id)?.openPopup(), 650);
     if (scrollIntoView) {
       document.getElementById(`shop-${CSS.escape(id)}`)?.scrollIntoView({
         behavior: 'smooth',
@@ -540,7 +540,7 @@ export default function App() {
       if (step >= totalSteps) {
         setIsRoulette(false);
         setRandomResultId(shopId(winner));
-        selectShop(winner, true, true);
+        selectShop(winner, true, true, false);
         return;
       }
       const interim = eligible[Math.floor(Math.random() * eligible.length)];
