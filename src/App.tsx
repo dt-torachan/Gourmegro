@@ -87,7 +87,7 @@ function distanceMeters(shop: ShopRecord, origin: [number, number] = COMPANY_LOC
 }
 
 function formatDistance(meters: number, originLabel = '会社'): string {
-  const walkMinutes = Math.max(1, Math.round(meters / 80));
+  const walkMinutes = Math.max(1, Math.ceil(meters / 80));
   const distance = meters < 1000 ? `${Math.round(meters / 10) * 10}m` : `${(meters / 1000).toFixed(1)}km`;
   return `${originLabel}から約${distance}・徒歩約${walkMinutes}分`;
 }
@@ -719,7 +719,8 @@ export default function App() {
               </ToggleButton>
             </Stack>
 
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap className="filter-chips">
+            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap alignItems="center" className="filter-chips">
+              <Typography variant="caption" color="text.secondary">ジャンル</Typography>
               <Chip
                 label={`全ジャンル ${baseShops.length}`}
                 color={genre === 'all' ? 'primary' : 'default'}
@@ -738,7 +739,7 @@ export default function App() {
                   aria-pressed={genre === value}
                 />
               ))}
-              <Box sx={{ width: 12 }} />
+              <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>徒歩</Typography>
               {[
                 { label: '徒歩制限なし', value: 0 },
                 { label: '徒歩3分以内', value: 3 },
@@ -878,10 +879,12 @@ export default function App() {
                               {shop.genre && <Typography variant="body2">{shop.genre}</Typography>}
                               <Typography variant="body2">{formatDistance(distanceMeters(shop, origin), originLabel)}</Typography>
                               {shop.hours && (
-                                <Typography variant="body2">
-                                  {openStatus(shop) === true ? '営業中' : openStatus(shop) === false ? '営業時間外' : ''}
-                                  {` ${shop.hours}${shop.closed ? `（定休日: ${shop.closed}）` : ''}`}
-                                </Typography>
+                                <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
+                                  {openStatus(shop) !== null && (
+                                    <Chip size="small" color={openStatus(shop) ? 'success' : 'default'} variant={openStatus(shop) ? 'filled' : 'outlined'} label={openStatus(shop) ? '営業中' : '営業時間外'} />
+                                  )}
+                                  <Typography variant="body2">{`${shop.hours}${shop.closed ? `（定休日: ${shop.closed}）` : ''}`}</Typography>
+                                </Stack>
                               )}
                               {shop.address && <Typography variant="body2">{shop.address}</Typography>}
                               {shop.note && <Typography variant="body2">{shop.note}</Typography>}
@@ -894,6 +897,9 @@ export default function App() {
                                     店舗ページ
                                   </Link>
                                 )}
+                                <Link component="button" type="button" onClick={() => toggleFavorite(shop)}>
+                                  {favorites.has(id) ? '★ お気に入り解除' : '☆ お気に入り'}
+                                </Link>
                               </Stack>
                             </Stack>
                           </Popup>
