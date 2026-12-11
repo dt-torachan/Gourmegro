@@ -170,7 +170,7 @@ function displayPositions(shops: ShopRecord[]): Map<string, [number, number]> {
     while (overlaps() && attempt < 12) {
       attempt += 1;
       const angle = (attempt / 6) * Math.PI * 2;
-      const radius = 0.00028 * Math.ceil(attempt / 6);
+      const radius = 0.00042 * Math.ceil(attempt / 6);
       lat = shop.lat + Math.sin(angle) * radius;
       lng = shop.lng + Math.cos(angle) * radius * 1.25;
     }
@@ -277,7 +277,7 @@ export default function App() {
     if (!navigator.geolocation) { setLocationError('このブラウザでは現在地を取得できません。'); return; }
     navigator.geolocation.getCurrentPosition(
       (position) => { setLocationError(null); setCurrentLocation([position.coords.latitude, position.coords.longitude]); },
-      () => setLocationError('現在地を取得できませんでした。位置情報の許可を確認してください。'),
+      () => { setLocationError('現在地を取得できませんでした。ブラウザの位置情報許可を確認してください。'); window.setTimeout(() => setLocationError(null), 6000); },
       { timeout: 8000 }
     );
   };
@@ -494,7 +494,7 @@ export default function App() {
           sx={{
             p: { xs: 2, md: 4 },
             borderRadius: 4,
-            backgroundColor: 'rgba(255, 255, 255, 0.92)',
+            backgroundColor: mealType === 'dinner' ? 'rgba(238, 240, 250, 0.96)' : 'rgba(255, 255, 255, 0.92)',
             border: '1px solid rgba(77, 62, 46, 0.12)'
           }}
         >
@@ -561,7 +561,7 @@ export default function App() {
                   Slackで編集
                 </Button>
                 <Button variant="outlined" onClick={async () => { await copyCommand(window.location.href); setShareCopied(true); window.setTimeout(() => setShareCopied(false), 2000); }}>
-                  {shareCopied ? 'URLコピー済み' : 'URLを共有'}
+                  {shareCopied ? 'URLコピー済み' : 'URLをコピー'}
                 </Button>
                 <Button variant={currentLocation ? 'contained' : 'outlined'} onClick={toggleCurrentLocation}>
                   {currentLocation ? '会社起点に戻す' : '現在地から測る'}
@@ -678,7 +678,7 @@ export default function App() {
               ))}
             </Stack>
 
-            <Box sx={{ minHeight: { xs: 0, sm: 84 }, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+            <Box sx={{ minHeight: { xs: 0, sm: 0 }, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
             {randomError && !isRoulette && <Alert severity="warning">{randomError}</Alert>}
             {randomResult && !isRoulette && (
               <Paper
@@ -776,6 +776,7 @@ export default function App() {
                       return (
                         <Marker
                           key={id}
+                          title={shop.name}
                           position={pinPositions.get(id) ?? [shop.lat, shop.lng]}
                           icon={shopPinIcon(id === selectedId, favorites.has(id))}
                           zIndexOffset={id === selectedId ? 1000 : 0}
