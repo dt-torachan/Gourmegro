@@ -11,6 +11,8 @@ const MEAL_ALIASES = {
   '夜': 'dinner'
 };
 
+export const SITE_URL_TEXT = '目黒グルメマップ GourMegro: https://dt-torachan.github.io/Gourmegro/\n編集コマンドは `/gourmegro help` で確認できます。';
+
 export const HELP_TEXT = [
   '使い方:',
   '`/gourmegro list lunch` … ランチ一覧（dinner / ランチ / ディナーも可）',
@@ -25,12 +27,13 @@ export function parseMeal(token) {
 
 /**
  * Slackコマンドのテキストを構造化する。
- * 戻り値: { action: 'help'|'list'|'add'|'edit'|'remove', meal?, name?, fields? }
+ * 戻り値: { action: 'url'|'help'|'list'|'add'|'edit'|'remove', meal?, name?, fields? }
  * 不正な入力は Error を投げる（メッセージはそのままSlackに返せる日本語）。
  */
 export function parseCommand(text) {
   const trimmed = (text ?? '').trim();
-  if (!trimmed || trimmed === 'help' || trimmed === 'ヘルプ') return { action: 'help' };
+  if (!trimmed) return { action: 'url' };
+  if (trimmed === 'help' || trimmed === 'ヘルプ') return { action: 'help' };
 
   const [actionToken, mealToken, ...rest] = trimmed.split(/\s+/);
   const action = actionToken.toLowerCase();

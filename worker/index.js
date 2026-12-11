@@ -4,6 +4,7 @@
 
 import {
   HELP_TEXT,
+  SITE_URL_TEXT,
   addShop,
   editShop,
   formatShopList,
@@ -187,6 +188,7 @@ async function commitCsv(env, meal, path, sha, rows, message) {
 
 async function handleCommand(env, command, userName) {
   const siteUrl = env.SITE_URL || DEFAULT_SITE_URL;
+  if (command.action === 'url') return SITE_URL_TEXT;
   if (command.action === 'help') return HELP_TEXT;
 
   const { path, sha, rows } = await fetchCsv(env, command.meal);
@@ -267,6 +269,7 @@ export default {
     } catch (error) {
       return ephemeral(error.message);
     }
+    if (command.action === 'url') return ephemeral(SITE_URL_TEXT);
     if (command.action === 'help') return ephemeral(HELP_TEXT);
 
     // Slackの3秒制限に引っかからないよう、先に応答して結果はresponse_urlへ送る

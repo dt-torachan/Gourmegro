@@ -36,7 +36,8 @@ test('parseCommand: edit / remove / list / help', () => {
   });
   assert.deepEqual(parseCommand('remove lunch こめ笑 目黒店'), { action: 'remove', meal: 'lunch', name: 'こめ笑 目黒店' });
   assert.deepEqual(parseCommand('list ディナー'), { action: 'list', meal: 'dinner' });
-  assert.deepEqual(parseCommand(''), { action: 'help' });
+  assert.deepEqual(parseCommand(''), { action: 'url' });
+  assert.deepEqual(parseCommand('help'), { action: 'help' });
 });
 
 test('parseCommand: 不正な入力はエラー', () => {

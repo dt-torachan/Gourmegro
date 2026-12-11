@@ -246,6 +246,22 @@ export default function App() {
   const [walkMinutes, setWalkMinutes] = useState<number>(Number(initialParams.get('walk')) || 0);
   const [openNowOnly, setOpenNowOnly] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [copiedCommand, setCopiedCommand] = useState<string | null>(null);
+
+  const copyCommand = async (command: string) => {
+    try {
+      await navigator.clipboard.writeText(command);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = command;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      textarea.remove();
+    }
+    setCopiedCommand(command);
+    window.setTimeout(() => setCopiedCommand((current) => (current === command ? null : current)), 2000);
+  };
   const [isRoulette, setIsRoulette] = useState(false);
   const [randomResultId, setRandomResultId] = useState<string | null>(null);
   const [randomTime, setRandomTime] = useState<string>('now');
@@ -877,16 +893,29 @@ export default function App() {
         <DialogContent>
           <Stack spacing={1.5} sx={{ pb: 1 }}>
             <Typography variant="body2">
-              Slackで <code>/gourmegro</code> コマンドを使うと、この地図のお店を追加・編集・削除できます。変更はGitHubにcommitされ、数分で地図に反映されます。
+              Slackで <code>/gourmegro</code> だけ打つとこの地図のURLが返ります。コマンドを使うとお店を追加・編集・削除できます。変更はGitHubにcommitされ、数分で地図に反映されます。
             </Typography>
             {[
+              '/gourmegro',
               '/gourmegro list lunch',
               '/gourmegro add lunch 店名 | ジャンル | 住所 | URL | メモ',
               '/gourmegro edit lunch 店名 | genre=中華 | hours=11:30-15:00 | closed=日曜',
               '/gourmegro remove lunch 店名'
             ].map((command) => (
-              <Paper key={command} variant="outlined" sx={{ p: 1.5, fontFamily: 'monospace', fontSize: '0.85rem', overflowX: 'auto', whiteSpace: 'nowrap' }}>
-                {command}
+              <Paper
+                key={command}
+                variant="outlined"
+                sx={{ p: 1, pl: 1.5, display: 'flex', alignItems: 'center', gap: 1 }}
+              >
+                <Box
+                  component="code"
+                  sx={{ flex: 1, fontFamily: 'monospace', fontSize: '0.85rem', overflowX: 'auto', whiteSpace: 'nowrap' }}
+                >
+                  {command}
+                </Box>
+                <Button size="small" variant="outlined" onClick={() => copyCommand(command)} sx={{ flexShrink: 0 }}>
+                  {copiedCommand === command ? 'コピー済み' : 'コピー'}
+                </Button>
               </Paper>
             ))}
             <Typography variant="body2" color="text.secondary">
