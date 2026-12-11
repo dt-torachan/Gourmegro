@@ -320,6 +320,7 @@ export default function App() {
   const [randomTime, setRandomTime] = useState<string>('now');
   const [randomError, setRandomError] = useState<string | null>(null);
   const [fitSignal, setFitSignal] = useState(0);
+  const [genreNotice, setGenreNotice] = useState<string | null>(null);
   const markerRefs = useRef(new Map<string, L.Marker>());
   const csvCacheRef = useRef(new Map<MealType, ShopRecord[]>());
 
@@ -428,6 +429,7 @@ export default function App() {
   const genreCount = (value: string) => baseShops.filter((shop) => shop.genre === value).length;
   useEffect(() => {
     if (genre !== 'all' && baseShops.length > 0 && !baseShops.some((shop) => shop.genre === genre)) {
+      setGenreNotice(`「${genre}」は現在の条件にないため全ジャンルに戻しました`);
       setGenre('all');
     }
   }, [genre, baseShops]);
@@ -744,7 +746,9 @@ export default function App() {
                   aria-pressed={genre === value}
                 />
               ))}
-              <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>徒歩</Typography>
+              </Stack>
+            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap alignItems="center" className="filter-chips">
+              <Typography variant="caption" color="text.secondary">徒歩</Typography>
               {[
                 { label: '徒歩制限なし', value: 0 },
                 { label: '徒歩3分以内', value: 3 },
@@ -762,6 +766,7 @@ export default function App() {
               ))}
             </Stack>
 
+            {genreNotice && <Alert severity="info" onClose={() => setGenreNotice(null)} sx={{ py: 0 }}>{genreNotice}</Alert>}
             <Box sx={{ position: 'fixed', left: '50%', transform: 'translateX(-50%)', bottom: 16, zIndex: 1300, width: 'min(600px, 94vw)', display: 'flex', flexDirection: 'column', gap: 1, filter: 'drop-shadow(0 8px 24px rgba(0,0,0,0.25))' }}>
             {randomError && !isRoulette && <Alert severity="warning">{randomError}</Alert>}
             {randomResult && !isRoulette && (
@@ -832,6 +837,9 @@ export default function App() {
                   <span><span style={{ color: '#ef6c00' }}>●</span> 選択中</span>
                   <span>★ お気に入り</span>
                 </Box>
+                <Button size="small" variant="contained" color="inherit" onClick={() => { setSelectedId(null); setFitSignal((value) => value + 1); }} sx={{ position: 'absolute', right: 8, top: 8, zIndex: 600, backgroundColor: 'rgba(255,255,255,0.95)', color: '#333', boxShadow: 2 }}>
+                  全体を表示
+                </Button>
                 <Box
                   sx={{
                     width: '100%',
