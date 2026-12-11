@@ -191,6 +191,7 @@ function MapViewportController({
 }) {
   const map = useMap();
   const lastFitSignal = useRef(-1);
+  useEffect(() => { map.scrollWheelZoom.disable(); }, [map]);
 
   useEffect(() => {
     if (selectedShop) {
@@ -464,7 +465,7 @@ export default function App() {
     setIsRoulette(true);
     setRandomResultId(null);
     let step = 0;
-    const totalSteps = 14;
+    const totalSteps = 9;
     const tick = () => {
       step += 1;
       if (step >= totalSteps) {
@@ -699,7 +700,8 @@ export default function App() {
             {randomResult && !isRoulette && (
               <Paper
                 variant="outlined"
-                sx={{ p: 2, borderColor: 'secondary.main', borderWidth: 2, backgroundColor: 'rgba(47, 111, 82, 0.06)' }}
+                elevation={8}
+                sx={{ p: 2, borderColor: 'secondary.main', borderWidth: 2, backgroundColor: '#f2f8f4', borderRadius: 3 }}
               >
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'center' }} justifyContent="space-between">
                   <Box>
@@ -716,8 +718,9 @@ export default function App() {
                     </Typography>
                     <Typography variant="body2" color="text.secondary">{randomResult.address}</Typography>
                   </Box>
-                  <Stack direction="row" spacing={1}>
-                    <Button variant="outlined" onClick={pickRandom}>もう一回</Button>
+                  <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ flexShrink: 0 }}>
+                    <Button variant="outlined" onClick={pickRandom} sx={{ whiteSpace: 'nowrap' }}>もう一回</Button>
+                    <Button variant="text" onClick={() => setRandomResultId(null)} sx={{ whiteSpace: 'nowrap' }}>閉じる</Button>
                     <Button
                       variant="contained"
                       color="secondary"
@@ -725,7 +728,7 @@ export default function App() {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Googleマップで開く
+                      <span style={{ whiteSpace: 'nowrap' }}>Googleマップで開く</span>
                     </Button>
                   </Stack>
                 </Stack>
@@ -877,7 +880,8 @@ export default function App() {
                             cursor: 'pointer',
                             borderColor: isSelected ? 'secondary.main' : '#e0d5c2',
                             borderWidth: isSelected ? 2 : 1,
-                            backgroundColor: isSelected ? 'rgba(47, 111, 82, 0.06)' : 'transparent'
+                            backgroundColor: isSelected ? 'rgba(47, 111, 82, 0.06)' : 'transparent',
+                            opacity: openStatus(shop) === false && !isSelected ? 0.55 : 1
                           }}
                         >
                           <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
