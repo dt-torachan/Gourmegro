@@ -302,33 +302,47 @@ export default function App() {
   const [randomError, setRandomError] = useState<string | null>(null);
   const [fitSignal, setFitSignal] = useState(0);
   const markerRefs = useRef(new Map<string, L.Marker>());
+  const csvCacheRef = useRef(new Map<MealType, ShopRecord[]>());
 
   const csvPath = useMemo(() => `${import.meta.env.BASE_URL}data/${mealType}.csv`, [mealType]);
 
   useEffect(() => {
     let isCancelled = false;
-    const loadCsv = async () => {
+    const fetchMeal = async (meal: MealType) => {
+      const response = await fetch(`${import.meta.env.BASE_URL}data/${meal}.csv`, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`CSV file was not found (${response.status})`);
+      const parsed = parseShopCsv(await response.text());
+      csvCacheRef.current.set(meal, parsed);
+      return parsed;
+    };
+    const cached = csvCacheRef.current.get(mealType);
+    if (cached) {
+      setShops(cached);
+      setCsvError(null);
+      setIsCsvLoading(false);
+      setFitSignal((value) => value + 1);
+    } else {
       setIsCsvLoading(true);
-      try {
-        const response = await fetch(csvPath, { cache: 'no-store' });
-        if (!response.ok) throw new Error(`CSV file was not found (${response.status})`);
-        const parsedShops = parseShopCsv(await response.text());
-        if (!isCancelled) {
-          setShops(parsedShops);
+      fetchMeal(mealType)
+        .then((parsed) => {
+          if (isCancelled) return;
+          setShops(parsed);
           setCsvError(null);
           setFitSignal((value) => value + 1);
-        }
-      } catch (error) {
-        console.error(error);
-        if (!isCancelled) {
-          setShops([]);
-          setCsvError(`店舗データを読み込めませんでした。public/data/${mealType}.csv を確認してください。`);
-        }
-      } finally {
-        if (!isCancelled) setIsCsvLoading(false);
-      }
-    };
-    loadCsv();
+        })
+        .catch((error) => {
+          console.error(error);
+          if (!isCancelled) {
+            setShops([]);
+            setCsvError(`店舗データを読み込めませんでした。public/data/${mealType}.csv を確認してください。`);
+          }
+        })
+        .finally(() => {
+          if (!isCancelled) setIsCsvLoading(false);
+        });
+    }
+    const other: MealType = mealType === 'lunch' ? 'dinner' : 'lunch';
+    if (!csvCacheRef.current.has(other)) fetchMeal(other).catch(() => undefined);
     return () => {
       isCancelled = true;
     };
@@ -494,7 +508,7 @@ export default function App() {
           sx={{
             p: { xs: 2, md: 4 },
             borderRadius: 4,
-            backgroundColor: mealType === 'dinner' ? 'rgba(238, 240, 250, 0.96)' : 'rgba(255, 255, 255, 0.92)',
+            backgroundColor: mealType === 'dinner' ? 'rgba(222, 227, 248, 0.97)' : 'rgba(255, 255, 255, 0.92)',
             border: '1px solid rgba(77, 62, 46, 0.12)'
           }}
         >
@@ -567,10 +581,10 @@ export default function App() {
                   {currentLocation ? '会社起点に戻す' : '現在地から測る'}
                 </Button>
                 <FormControl size="small" sx={{ minWidth: 168 }}>
-                  <InputLabel id="random-time-label">何時に行く？</InputLabel>
+                  <InputLabel id="random-time-label">ランダム対象時刻</InputLabel>
                   <Select
                     labelId="random-time-label"
-                    label="何時に行く？"
+                    label="ランダム対象時刻"
                     value={randomTime}
                     onChange={(event: SelectChangeEvent) => setRandomTime(event.target.value)}
                   >
@@ -651,6 +665,7 @@ export default function App() {
                 color={genre === 'all' ? 'primary' : 'default'}
                 variant={genre === 'all' ? 'filled' : 'outlined'}
                 onClick={() => setGenre('all')}
+                aria-pressed={genre === 'all'}
               />
               {genres.map((value) => (
                 <Chip
@@ -659,6 +674,7 @@ export default function App() {
                   color={genre === value ? 'primary' : 'default'}
                   variant={genre === value ? 'filled' : 'outlined'}
                   onClick={() => setGenre(genre === value ? 'all' : value)}
+                  aria-pressed={genre === value}
                 />
               ))}
               <Box sx={{ width: 12 }} />
@@ -678,7 +694,7 @@ export default function App() {
               ))}
             </Stack>
 
-            <Box sx={{ minHeight: { xs: 0, sm: 0 }, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+            <Box sx={{ position: 'fixed', left: '50%', transform: 'translateX(-50%)', bottom: 16, zIndex: 1300, width: 'min(600px, 94vw)', display: 'flex', flexDirection: 'column', gap: 1, filter: 'drop-shadow(0 8px 24px rgba(0,0,0,0.25))' }}>
             {randomError && !isRoulette && <Alert severity="warning">{randomError}</Alert>}
             {randomResult && !isRoulette && (
               <Paper
@@ -749,7 +765,7 @@ export default function App() {
                     '& .leaflet-container': { width: '100%', height: '100%' }
                   }}
                 >
-                  <MapContainer center={COMPANY_LOCATION} zoom={DEFAULT_ZOOM} scrollWheelZoom>
+                  <MapContainer center={COMPANY_LOCATION} zoom={DEFAULT_ZOOM} minZoom={14} scrollWheelZoom={false}>
                     <TileLayer
                       attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                       url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
