@@ -426,6 +426,11 @@ export default function App() {
     });
   }, [regularShops, query, favoritesOnly, favorites, walkMinutes, openNowOnly, origin]);
   const genreCount = (value: string) => baseShops.filter((shop) => shop.genre === value).length;
+  useEffect(() => {
+    if (genre !== 'all' && baseShops.length > 0 && !baseShops.some((shop) => shop.genre === genre)) {
+      setGenre('all');
+    }
+  }, [genre, baseShops]);
 
   const pinPositions = useMemo(() => displayPositions(filteredShops), [filteredShops]);
   const randomResult = useMemo(
@@ -752,6 +757,7 @@ export default function App() {
                   color={walkMinutes === option.value ? 'secondary' : 'default'}
                   variant={walkMinutes === option.value ? 'filled' : 'outlined'}
                   onClick={() => setWalkMinutes(option.value)}
+                  aria-pressed={walkMinutes === option.value}
                 />
               ))}
             </Stack>
@@ -873,7 +879,7 @@ export default function App() {
                           }}
                           eventHandlers={{ click: () => setSelectedId(id) }}
                         >
-                          <Popup>
+                          <Popup autoPanPadding={[24, 24]}>
                             <Stack spacing={0.5} sx={{ minWidth: 210 }}>
                               <Typography sx={{ fontWeight: 700, fontSize: '0.95rem' }}>{shop.name}</Typography>
                               {shop.genre && <Typography variant="body2">{shop.genre}</Typography>}
@@ -888,7 +894,7 @@ export default function App() {
                               )}
                               {shop.address && <Typography variant="body2">{shop.address}</Typography>}
                               {shop.note && <Typography variant="body2">{shop.note}</Typography>}
-                              <Stack direction="row" spacing={1.5}>
+                              <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap sx={{ "& a, & button": { whiteSpace: "nowrap" } }}>
                                 <Link href={googleMapsUrl(shop)} target="_blank" rel="noopener noreferrer">
                                   Googleマップで開く
                                 </Link>
