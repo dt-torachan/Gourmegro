@@ -194,6 +194,38 @@ function MapViewportController({
   return null;
 }
 
+function SunIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style={{ marginRight: 6, flexShrink: 0 }}>
+      <circle cx="12" cy="12" r="4.5" fill="#f9a825" stroke="#ef6c00" strokeWidth="1.5" />
+      {Array.from({ length: 8 }).map((_, i) => {
+        const angle = (i * Math.PI) / 4;
+        const x1 = 12 + Math.cos(angle) * 6.5;
+        const y1 = 12 + Math.sin(angle) * 6.5;
+        const x2 = 12 + Math.cos(angle) * 9.5;
+        const y2 = 12 + Math.sin(angle) * 9.5;
+        return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#ef6c00" strokeWidth="2" strokeLinecap="round" />;
+      })}
+    </svg>
+  );
+}
+
+function MoonIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style={{ marginRight: 6, flexShrink: 0 }}>
+      <path
+        d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 1 0 11 11z"
+        fill="#ffecb3"
+        stroke="#5c6bc0"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <circle cx="18" cy="5" r="1.1" fill="#9fa8da" />
+      <circle cx="21" cy="9" r="0.8" fill="#9fa8da" />
+    </svg>
+  );
+}
+
 const initialParams = new URLSearchParams(window.location.search);
 
 export default function App() {
@@ -443,8 +475,36 @@ export default function App() {
                 aria-label="食事の種類"
                 sx={{ width: { xs: '100%', md: 'fit-content' }, '& .MuiToggleButton-root': { flex: 1, whiteSpace: 'nowrap', minWidth: 112 } }}
               >
-                <ToggleButton value="lunch" sx={{ px: 4 }}>ランチ</ToggleButton>
-                <ToggleButton value="dinner" sx={{ px: 4 }}>ディナー</ToggleButton>
+                <ToggleButton
+                  value="lunch"
+                  sx={{
+                    px: 3,
+                    '&.Mui-selected': {
+                      backgroundColor: '#ffe082',
+                      color: '#5d4037',
+                      fontWeight: 700,
+                      '&:hover': { backgroundColor: '#ffd54f' }
+                    }
+                  }}
+                >
+                  <SunIcon />
+                  ランチ
+                </ToggleButton>
+                <ToggleButton
+                  value="dinner"
+                  sx={{
+                    px: 3,
+                    '&.Mui-selected': {
+                      backgroundColor: '#283593',
+                      color: '#e8eaf6',
+                      fontWeight: 700,
+                      '&:hover': { backgroundColor: '#1a237e' }
+                    }
+                  }}
+                >
+                  <MoonIcon />
+                  ディナー
+                </ToggleButton>
               </ToggleButtonGroup>
               <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                 <Button variant="outlined" onClick={() => setHelpOpen(true)}>
