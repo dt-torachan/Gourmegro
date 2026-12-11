@@ -75,9 +75,9 @@ function sanitizeExternalUrl(rawUrl?: string): string | undefined {
 }
 
 /** 会社からの直線距離（メートル）。徒歩時間は分速80mの目安。 */
-function distanceMeters(shop: ShopRecord): number {
+function distanceMeters(shop: ShopRecord, origin: [number, number] = COMPANY_LOCATION): number {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const [lat1, lng1] = COMPANY_LOCATION;
+  const [lat1, lng1] = origin;
   const dLat = toRad(shop.lat - lat1);
   const dLng = toRad(shop.lng - lng1);
   const a =
@@ -86,10 +86,29 @@ function distanceMeters(shop: ShopRecord): number {
   return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-function formatDistance(meters: number): string {
+function formatDistance(meters: number, originLabel = '会社'): string {
   const walkMinutes = Math.max(1, Math.round(meters / 80));
   const distance = meters < 1000 ? `${Math.round(meters / 10) * 10}m` : `${(meters / 1000).toFixed(1)}km`;
-  return `会社から約${distance}・徒歩約${walkMinutes}分`;
+  return `${originLabel}から約${distance}・徒歩約${walkMinutes}分`;
+}
+
+function minutesUntilClose(shop: ShopRecord, now = new Date()): number | null {
+  if (!shop.hours || openStatus(shop, now) !== true) return null;
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  const isWeekend = now.getDay() === 0 || now.getDay() === 6;
+  for (const segment of shop.hours.split(/\s+/)) {
+    const match = segment.match(/^(平日|土日祝|土日)?(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})$/);
+    if (!match) continue;
+    const [, scope, sh, sm, eh, em] = match;
+    if (scope === '平日' && isWeekend) continue;
+    if ((scope === '土日祝' || scope === '土日') && !isWeekend) continue;
+    const start = Number(sh) * 60 + Number(sm);
+    let end = Number(eh) * 60 + Number(em);
+    if (end <= start) end += 24 * 60;
+    const current = minutes < start && end > 24 * 60 ? minutes + 24 * 60 : minutes;
+    if (current >= start && current < end) return end - current;
+  }
+  return null;
 }
 
 function googleMapsUrl(shop: ShopRecord): string {
@@ -247,6 +266,21 @@ export default function App() {
   const [openNowOnly, setOpenNowOnly] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [copiedCommand, setCopiedCommand] = useState<string | null>(null);
+  const [shareCopied, setShareCopied] = useState(false);
+  const [currentLocation, setCurrentLocation] = useState<[number, number] | null>(null);
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const origin = currentLocation ?? COMPANY_LOCATION;
+  const originLabel = currentLocation ? '現在地' : '会社';
+
+  const toggleCurrentLocation = () => {
+    if (currentLocation) { setCurrentLocation(null); return; }
+    if (!navigator.geolocation) { setLocationError('このブラウザでは現在地を取得できません。'); return; }
+    navigator.geolocation.getCurrentPosition(
+      (position) => { setLocationError(null); setCurrentLocation([position.coords.latitude, position.coords.longitude]); },
+      () => setLocationError('現在地を取得できませんでした。位置情報の許可を確認してください。'),
+      { timeout: 8000 }
+    );
+  };
 
   const copyCommand = async (command: string) => {
     try {
@@ -315,7 +349,7 @@ export default function App() {
     if (query) params.set('q', query);
     if (walkMinutes) params.set('walk', String(walkMinutes));
     window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
-  }, [mealType, genre, query, walkMinutes]);
+  }, [mealType, genre, query, walkMinutes, origin]);
 
   const companyRecord = shops.find(isCompanyRecord);
   const regularShops = useMemo(() => shops.filter((shop) => !isCompanyRecord(shop)), [shops]);
@@ -329,7 +363,7 @@ export default function App() {
     const filtered = regularShops.filter((shop) => {
       if (genre !== 'all' && shop.genre !== genre) return false;
       if (favoritesOnly && !favorites.has(shopId(shop))) return false;
-      if (walkMinutes && distanceMeters(shop) / 80 > walkMinutes) return false;
+      if (walkMinutes && distanceMeters(shop, origin) / 80 > walkMinutes) return false;
       if (openNowOnly && openStatus(shop) !== true) return false;
       if (!normalizedQuery) return true;
       return [shop.name, shop.genre, shop.address, shop.note]
@@ -342,7 +376,7 @@ export default function App() {
         const favDiff = Number(favorites.has(shopId(b))) - Number(favorites.has(shopId(a)));
         if (favDiff !== 0) return favDiff;
       }
-      return distanceMeters(a) - distanceMeters(b);
+      return distanceMeters(a, origin) - distanceMeters(b, origin);
     });
   }, [regularShops, query, genre, favoritesOnly, favorites, sortKey, walkMinutes, openNowOnly]);
 
@@ -453,7 +487,7 @@ export default function App() {
   const mealLabel = mealType === 'lunch' ? 'ランチ' : 'ディナー';
 
   return (
-    <Box className="app-shell">
+    <Box className={mealType === 'dinner' ? 'app-shell night-theme' : 'app-shell'}>
       <Container maxWidth="lg" sx={{ py: { xs: 2, md: 4 } }}>
         <Paper
           elevation={6}
@@ -525,6 +559,12 @@ export default function App() {
               <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                 <Button variant="outlined" onClick={() => setHelpOpen(true)}>
                   Slackで編集
+                </Button>
+                <Button variant="outlined" onClick={async () => { await copyCommand(window.location.href); setShareCopied(true); window.setTimeout(() => setShareCopied(false), 2000); }}>
+                  {shareCopied ? 'URLコピー済み' : 'URLを共有'}
+                </Button>
+                <Button variant={currentLocation ? 'contained' : 'outlined'} onClick={toggleCurrentLocation}>
+                  {currentLocation ? '会社起点に戻す' : '現在地から測る'}
                 </Button>
                 <FormControl size="small" sx={{ minWidth: 168 }}>
                   <InputLabel id="random-time-label">何時に行く？</InputLabel>
@@ -650,7 +690,7 @@ export default function App() {
                     <Typography variant="body2" color="text.secondary">今日はここ</Typography>
                     <Typography sx={{ fontWeight: 700, fontSize: '1.15rem' }}>{randomResult.name}</Typography>
                     <Typography variant="body2">
-                      {randomResult.genre}・{formatDistance(distanceMeters(randomResult))}
+                      {randomResult.genre}・{formatDistance(distanceMeters(randomResult, origin), originLabel)}
                       {randomResult.hours ? `・${randomResult.hours}` : ''}
                       {randomTime !== 'all'
                         ? `（${randomTime === 'now' ? '現在' : randomTime}時点で営業中）`
@@ -688,6 +728,7 @@ export default function App() {
             </Stack>
 
             {csvError && <Alert severity="error">{csvError}</Alert>}
+            {locationError && <Alert severity="warning" onClose={() => setLocationError(null)}>{locationError}</Alert>}
 
             <Box
               sx={{
@@ -748,7 +789,7 @@ export default function App() {
                             <Stack spacing={0.5} sx={{ minWidth: 210 }}>
                               <Typography sx={{ fontWeight: 700, fontSize: '0.95rem' }}>{shop.name}</Typography>
                               {shop.genre && <Typography variant="body2">{shop.genre}</Typography>}
-                              <Typography variant="body2">{formatDistance(distanceMeters(shop))}</Typography>
+                              <Typography variant="body2">{formatDistance(distanceMeters(shop, origin), originLabel)}</Typography>
                               {shop.hours && (
                                 <Typography variant="body2">
                                   {openStatus(shop) === true ? '営業中' : openStatus(shop) === false ? '営業時間外' : ''}
@@ -838,9 +879,10 @@ export default function App() {
                           </Stack>
                           <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ my: 0.5 }}>
                             {shop.genre && <Chip size="small" label={shop.genre} />}
-                            <Chip size="small" variant="outlined" label={formatDistance(distanceMeters(shop))} />
+                            <Chip size="small" variant="outlined" label={formatDistance(distanceMeters(shop, origin), originLabel)} />
                             {shop.price && <Chip size="small" variant="outlined" label={shop.price} />}
                             {openStatus(shop) === true && <Chip size="small" color="success" label="営業中" />}
+                            {(() => { const remain = minutesUntilClose(shop); return remain !== null && remain <= 45 ? <Chip size="small" color="warning" label={`あと${remain}分で閉店`} /> : null; })()}
                             {openStatus(shop) === false && <Chip size="small" label="営業時間外" />}
                           </Stack>
                           {shop.hours && (
