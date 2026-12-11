@@ -46,9 +46,9 @@ const FAVORITES_KEY = 'gourmegro:favorites';
 
 const companyIcon = L.divIcon({
   className: 'company-pin',
-  html: '<span class="company-pin-dot" aria-label="会社"></span>',
-  iconSize: [20, 20],
-  iconAnchor: [10, 10]
+  html: '<span class="company-pin-wrap"><span class="company-pin-dot"></span><span class="company-pin-label">会社</span></span>',
+  iconSize: [52, 22],
+  iconAnchor: [11, 11]
 });
 
 type SortKey = 'distance' | 'name' | 'favorites';
@@ -216,6 +216,8 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [isRoulette, setIsRoulette] = useState(false);
   const [randomResultId, setRandomResultId] = useState<string | null>(null);
+  const [randomTime, setRandomTime] = useState<string>('now');
+  const [randomError, setRandomError] = useState<string | null>(null);
   const [fitSignal, setFitSignal] = useState(0);
   const markerRefs = useRef(new Map<string, L.Marker>());
 
@@ -307,8 +309,12 @@ export default function App() {
     [filteredShops, selectedId]
   );
 
-  const selectShop = useCallback((shop: ShopRecord, scrollIntoView = false) => {
+  const selectShop = useCallback((shop: ShopRecord, scrollIntoView = false, keepRandom = false) => {
     const id = shopId(shop);
+    if (!keepRandom) setRandomResultId((current) => (current === id ? current : null));
+    markerRefs.current.forEach((marker, markerId) => {
+      if (markerId !== id) marker.closePopup();
+    });
     setSelectedId(id);
     window.setTimeout(() => markerRefs.current.get(id)?.openPopup(), 650);
     if (scrollIntoView) {
@@ -325,14 +331,39 @@ export default function App() {
     setGenre('all');
     setSelectedId(null);
     setRandomResultId(null);
+    setRandomTime('now');
+    setRandomError(null);
+    markerRefs.current.forEach((marker) => marker.closePopup());
+  };
+
+  const randomTargetDate = (): Date | null => {
+    if (randomTime === 'all') return null;
+    const date = new Date();
+    if (randomTime !== 'now') {
+      const [hour, minute] = randomTime.split(':').map(Number);
+      date.setHours(hour, minute, 0, 0);
+    }
+    return date;
   };
 
   const pickRandom = () => {
     if (filteredShops.length === 0 || isRoulette) return;
+    const target = randomTargetDate();
+    const eligible = target
+      ? filteredShops.filter((shop) => openStatus(shop, target) === true)
+      : filteredShops;
+    if (eligible.length === 0) {
+      setRandomResultId(null);
+      setRandomError(
+        `${randomTime === 'now' ? '現在' : randomTime}に営業しているお店が、絞り込み条件内にありません。時刻を変えるか「全件対象」にしてください。`
+      );
+      return;
+    }
+    setRandomError(null);
     const candidates =
-      filteredShops.length > 1
-        ? filteredShops.filter((shop) => shopId(shop) !== randomResultId)
-        : filteredShops;
+      eligible.length > 1
+        ? eligible.filter((shop) => shopId(shop) !== randomResultId)
+        : eligible;
     const winner = candidates[Math.floor(Math.random() * candidates.length)];
     setIsRoulette(true);
     setRandomResultId(null);
@@ -343,10 +374,10 @@ export default function App() {
       if (step >= totalSteps) {
         setIsRoulette(false);
         setRandomResultId(shopId(winner));
-        selectShop(winner, true);
+        selectShop(winner, true, true);
         return;
       }
-      const interim = filteredShops[Math.floor(Math.random() * filteredShops.length)];
+      const interim = eligible[Math.floor(Math.random() * eligible.length)];
       setSelectedId(shopId(interim));
       window.setTimeout(tick, 60 + step * 22);
     };
@@ -385,7 +416,7 @@ export default function App() {
             border: '1px solid rgba(77, 62, 46, 0.12)'
           }}
         >
-          <Stack spacing={2.5}>
+          <Stack spacing={1.8}>
             <Box>
               <Typography
                 component="h1"
@@ -394,7 +425,7 @@ export default function App() {
                 GourMegro
               </Typography>
               <Typography color="text.secondary">
-                目黒の会社周辺グルメマップ。赤いピンが会社、青いピンがお店です。
+                目黒の会社周辺グルメマップ。赤いピンが会社、緑のピンがお店です。
               </Typography>
             </Box>
 
@@ -410,15 +441,33 @@ export default function App() {
                 value={mealType}
                 onChange={onMealTypeChange}
                 aria-label="食事の種類"
-                sx={{ width: { xs: '100%', md: 'fit-content' }, '& .MuiToggleButton-root': { flex: 1 } }}
+                sx={{ width: { xs: '100%', md: 'fit-content' }, '& .MuiToggleButton-root': { flex: 1, whiteSpace: 'nowrap', minWidth: 112 } }}
               >
                 <ToggleButton value="lunch" sx={{ px: 4 }}>ランチ</ToggleButton>
                 <ToggleButton value="dinner" sx={{ px: 4 }}>ディナー</ToggleButton>
               </ToggleButtonGroup>
-              <Stack direction="row" spacing={1}>
+              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                 <Button variant="outlined" onClick={() => setHelpOpen(true)}>
                   Slackで編集
                 </Button>
+                <FormControl size="small" sx={{ minWidth: 168 }}>
+                  <InputLabel id="random-time-label">何時に行く？</InputLabel>
+                  <Select
+                    labelId="random-time-label"
+                    label="何時に行く？"
+                    value={randomTime}
+                    onChange={(event: SelectChangeEvent) => setRandomTime(event.target.value)}
+                  >
+                    <MenuItem value="now">今すぐ行く</MenuItem>
+                    {(mealType === 'lunch'
+                      ? ['11:30', '12:00', '12:30', '13:00']
+                      : ['17:00', '18:00', '19:00', '20:00']
+                    ).map((time) => (
+                      <MenuItem key={time} value={time}>{time}に行く</MenuItem>
+                    ))}
+                    <MenuItem value="all">全件対象（営業時間不問）</MenuItem>
+                  </Select>
+                </FormControl>
                 <Button
                   variant="contained"
                   color="secondary"
@@ -447,7 +496,7 @@ export default function App() {
                   ) : undefined
                 }}
               />
-              <FormControl size="small" sx={{ minWidth: 150 }}>
+              <FormControl size="small" sx={{ minWidth: 196 }}>
                 <InputLabel id="sort-label">並び順</InputLabel>
                 <Select
                   labelId="sort-label"
@@ -465,7 +514,7 @@ export default function App() {
                 selected={favoritesOnly}
                 onChange={() => setFavoritesOnly((value) => !value)}
                 size="small"
-                sx={{ whiteSpace: 'nowrap', px: 2 }}
+                sx={{ whiteSpace: 'nowrap', px: 2, '&.Mui-selected': { backgroundColor: 'secondary.main', color: '#fff', '&:hover': { backgroundColor: 'secondary.dark' } } }}
               >
                 ★ お気に入りのみ
               </ToggleButton>
@@ -474,13 +523,13 @@ export default function App() {
                 selected={openNowOnly}
                 onChange={() => setOpenNowOnly((value) => !value)}
                 size="small"
-                sx={{ whiteSpace: 'nowrap', px: 2 }}
+                sx={{ whiteSpace: 'nowrap', px: 2, '&.Mui-selected': { backgroundColor: 'secondary.main', color: '#fff', '&:hover': { backgroundColor: 'secondary.dark' } } }}
               >
                 今開いてるのみ
               </ToggleButton>
             </Stack>
 
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap className="filter-chips">
               <Chip
                 label="全ジャンル"
                 color={genre === 'all' ? 'primary' : 'default'}
@@ -496,9 +545,7 @@ export default function App() {
                   onClick={() => setGenre(genre === value ? 'all' : value)}
                 />
               ))}
-            </Stack>
-
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              <Box sx={{ width: 12 }} />
               {[
                 { label: '徒歩制限なし', value: 0 },
                 { label: '徒歩3分以内', value: 3 },
@@ -515,6 +562,8 @@ export default function App() {
               ))}
             </Stack>
 
+            <Box sx={{ minHeight: { xs: 0, sm: 84 }, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+            {randomError && !isRoulette && <Alert severity="warning">{randomError}</Alert>}
             {randomResult && !isRoulette && (
               <Paper
                 variant="outlined"
@@ -527,7 +576,13 @@ export default function App() {
                     <Typography variant="body2">
                       {randomResult.genre}・{formatDistance(distanceMeters(randomResult))}
                       {randomResult.hours ? `・${randomResult.hours}` : ''}
+                      {randomTime !== 'all'
+                        ? `（${randomTime === 'now' ? '現在' : randomTime}時点で営業中）`
+                        : openStatus(randomResult) === false
+                          ? '（現在は営業時間外）'
+                          : ''}
                     </Typography>
+                    <Typography variant="body2" color="text.secondary">{randomResult.address}</Typography>
                   </Box>
                   <Stack direction="row" spacing={1}>
                     <Button variant="outlined" onClick={pickRandom}>もう一回</Button>
@@ -544,9 +599,14 @@ export default function App() {
                 </Stack>
               </Paper>
             )}
+            </Box>
 
             <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-              <Chip color="primary" variant="outlined" label={`${mealLabel} ${filteredShops.length}件`} />
+              <Chip
+                color="primary"
+                variant="outlined"
+                label={isCsvLoading ? '読み込み中…' : `${mealLabel} ${filteredShops.length}件`}
+              />
               {companyRecord && <Chip variant="outlined" label={`起点：${companyRecord.name}`} />}
               {selectedShop && <Chip color="secondary" label={`選択中：${selectedShop.name}`} />}
             </Stack>
@@ -565,7 +625,7 @@ export default function App() {
                 <Box
                   sx={{
                     width: '100%',
-                    height: { xs: 320, md: 600 },
+                    height: { xs: 320, md: 560 },
                     borderRadius: 3,
                     border: '1px solid #d8cebb',
                     overflow: 'hidden',
@@ -654,7 +714,7 @@ export default function App() {
                 )}
               </Box>
 
-              <Box sx={{ maxHeight: { md: 600 }, overflowY: { md: 'auto' }, pr: { md: 0.5 } }}>
+              <Box sx={{ maxHeight: { md: 560 }, overflowY: { md: 'auto' }, pr: { md: 0.5 } }}>
                 <Typography variant="h6" sx={{ mb: 1 }}>{mealLabel}のお店</Typography>
                 {filteredShops.length === 0 && !isCsvLoading ? (
                   <Stack spacing={1.5} alignItems="flex-start">

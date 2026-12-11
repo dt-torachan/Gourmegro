@@ -79,3 +79,26 @@ body {
   from { transform: scale(1); }
   to { transform: scale(1.18); }
 }
+
+.company-pin-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.company-pin-label {
+  background: #d32f2f;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 999px;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+}
+
+.filter-chips .MuiChip-filled:hover {
+  filter: brightness(1.12);
+}
