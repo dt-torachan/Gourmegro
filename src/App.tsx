@@ -88,8 +88,8 @@ function distanceMeters(shop: ShopRecord, origin: [number, number] = COMPANY_LOC
 
 function formatDistance(meters: number, originLabel = '会社'): string {
   const walkMinutes = Math.max(1, Math.ceil(meters / 80));
-  const distance = meters < 1000 ? `${Math.round(meters / 10) * 10}m` : `${(meters / 1000).toFixed(1)}km`;
-  return `${originLabel}から約${distance}・徒歩約${walkMinutes}分`;
+  const distance = meters < 15 ? 'すぐ近く' : meters < 1000 ? `約${Math.round(meters / 10) * 10}m` : `約${(meters / 1000).toFixed(1)}km`;
+  return meters < 15 ? `${originLabel}から${distance}・徒歩約${walkMinutes}分` : `${originLabel}から${distance}・徒歩約${walkMinutes}分`;
 }
 
 function minutesUntilClose(shop: ShopRecord, now = new Date()): number | null {
@@ -278,11 +278,11 @@ export default function App() {
   const [query, setQuery] = useState(initialParams.get('q') ?? '');
   const [genre, setGenre] = useState(initialParams.get('genre') ?? 'all');
   const [sortKey, setSortKey] = useState<SortKey>('distance');
-  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [favoritesOnly, setFavoritesOnly] = useState(initialParams.get('fav') === '1');
   const [favorites, setFavorites] = useState<Set<string>>(loadFavorites);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [walkMinutes, setWalkMinutes] = useState<number>(Number(initialParams.get('walk')) || 0);
-  const [openNowOnly, setOpenNowOnly] = useState(false);
+  const [openNowOnly, setOpenNowOnly] = useState(initialParams.get('open') === '1');
   const [helpOpen, setHelpOpen] = useState(false);
   const [copiedCommand, setCopiedCommand] = useState<string | null>(null);
   const [shareCopied, setShareCopied] = useState(false);
@@ -382,8 +382,10 @@ export default function App() {
     if (genre !== 'all') params.set('genre', genre);
     if (query) params.set('q', query);
     if (walkMinutes) params.set('walk', String(walkMinutes));
+    if (favoritesOnly) params.set('fav', '1');
+    if (openNowOnly) params.set('open', '1');
     window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
-  }, [mealType, genre, query, walkMinutes, origin]);
+  }, [mealType, genre, query, walkMinutes, favoritesOnly, openNowOnly]);
 
   const companyRecord = shops.find(isCompanyRecord);
   const regularShops = useMemo(() => shops.filter((shop) => !isCompanyRecord(shop)), [shops]);
@@ -891,7 +893,7 @@ export default function App() {
                             if (marker) markerRefs.current.set(id, marker);
                             else markerRefs.current.delete(id);
                           }}
-                          eventHandlers={{ click: () => setSelectedId(id) }}
+                          eventHandlers={{ click: () => selectShop(shop, true) }}
                         >
                           <Popup autoPanPaddingTopLeft={[24, 90]} autoPanPaddingBottomRight={[24, 24]} maxHeight={320}>
                             <Stack spacing={0.5} sx={{ minWidth: 210 }}>
