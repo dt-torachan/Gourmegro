@@ -10,7 +10,9 @@ import {
   serializeCsv,
   splitAddressCoords,
   parseGsiResponse,
-  addressVariants
+  addressVariants,
+  parseCsisResponse,
+  parseHeartRailsResponse
 } from './lib.js';
 
 const CSV = `name,address,lat,lng,genre,price,note,url,type
@@ -79,4 +81,17 @@ test('parseGsiResponse / addressVariants', () => {
   );
   assert.equal(parseGsiResponse([]), null);
   assert.ok(addressVariants('東京都品川区上大崎2-15-19').includes('東京都品川区上大崎2丁目15-19'));
+});
+
+test('parseCsisResponse / parseHeartRailsResponse', () => {
+  assert.deepEqual(
+    parseCsisResponse('<result><coordinate><lat>35.634296</lat><lng>139.716537</lng></coordinate></result>'),
+    { lat: '35.634296', lng: '139.716537' }
+  );
+  assert.equal(parseCsisResponse('<result/>'), null);
+  assert.deepEqual(
+    parseHeartRailsResponse({ response: { location: [{ x: '139.716537', y: '35.634296' }] } }),
+    { lat: '35.634296', lng: '139.716537' }
+  );
+  assert.equal(parseHeartRailsResponse({ response: { error: 'x' } }), null);
 });

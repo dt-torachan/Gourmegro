@@ -13,7 +13,9 @@ import {
   serializeCsv,
   splitAddressCoords,
   parseGsiResponse,
-  addressVariants
+  addressVariants,
+  parseCsisResponse,
+  parseHeartRailsResponse
 } from './lib.js';
 
 const DEFAULT_SITE_URL = 'https://dt-torachan.github.io/Gourmegro/';
@@ -62,45 +64,70 @@ function isAllowed(env, params) {
   return true;
 }
 
-async function geocodeWithGsi(address) {
-  const url = new URL('https://msearch.gsi.go.jp/address-search/AddressSearch');
-  url.searchParams.set('q', address);
-  const response = await fetch(url, {
-    headers: { 'user-agent': 'GourMegro/0.1 (https://github.com/dt-torachan/Gourmegro)' }
-  });
-  if (!response.ok) return null;
-  return parseGsiResponse(await response.json());
-}
+const GEOCODE_UA = 'GourMegro/0.1 (https://github.com/dt-torachan/Gourmegro)';
 
-async function geocodeWithNominatim(address) {
-  for (const variant of addressVariants(address)) {
-    const url = new URL('https://nominatim.openstreetmap.org/search');
-    url.searchParams.set('format', 'jsonv2');
-    url.searchParams.set('limit', '1');
-    url.searchParams.set('countrycodes', 'jp');
-    url.searchParams.set('q', variant);
-    const response = await fetch(url, {
-      headers: {
-        'user-agent': 'GourMegro/0.1 (https://github.com/dt-torachan/Gourmegro)',
-        'accept-language': 'ja'
-      }
-    });
-    if (!response.ok) continue;
-    const results = await response.json();
-    if (results.length) {
-      return { lat: Number(results[0].lat).toFixed(6), lng: Number(results[0].lon).toFixed(6) };
-    }
+async function tryGeocoder(name, fn, failures) {
+  try {
+    const coords = await fn();
+    if (coords) return coords;
+    failures.push(`${name}:empty`);
+  } catch (error) {
+    failures.push(`${name}:${error.message}`);
   }
   return null;
 }
 
 async function geocode(address) {
-  // 日本の住所は国土地理院の住所検索が確実。引けなければNominatimにフォールバック
-  const coords = (await geocodeWithGsi(address)) ?? (await geocodeWithNominatim(address));
-  if (!coords) {
-    throw new Error(`住所から座標が見つかりませんでした: ${address}\n住所の末尾に @緯度,経度 を付けて直接指定もできます。`);
+  const failures = [];
+  const providers = [
+    ['gsi', async () => {
+      const url = new URL('https://msearch.gsi.go.jp/address-search/AddressSearch');
+      url.searchParams.set('q', address);
+      const response = await fetch(url, { headers: { 'user-agent': GEOCODE_UA } });
+      if (!response.ok) throw new Error(`http${response.status}`);
+      return parseGsiResponse(await response.json());
+    }],
+    ['csis', async () => {
+      const url = new URL('https://geocode.csis.u-tokyo.ac.jp/cgi-bin/simple_geocode.cgi');
+      url.searchParams.set('addr', address);
+      const response = await fetch(url, { headers: { 'user-agent': GEOCODE_UA } });
+      if (!response.ok) throw new Error(`http${response.status}`);
+      return parseCsisResponse(await response.text());
+    }],
+    ['heartrails', async () => {
+      const url = new URL('https://geoapi.heartrails.com/api/json');
+      url.searchParams.set('method', 'searchByAddress');
+      url.searchParams.set('address', address);
+      const response = await fetch(url, { headers: { 'user-agent': GEOCODE_UA } });
+      if (!response.ok) throw new Error(`http${response.status}`);
+      return parseHeartRailsResponse(await response.json());
+    }],
+    ['nominatim', async () => {
+      for (const variant of addressVariants(address)) {
+        const url = new URL('https://nominatim.openstreetmap.org/search');
+        url.searchParams.set('format', 'jsonv2');
+        url.searchParams.set('limit', '1');
+        url.searchParams.set('countrycodes', 'jp');
+        url.searchParams.set('q', variant);
+        const response = await fetch(url, {
+          headers: { 'user-agent': GEOCODE_UA, 'accept-language': 'ja' }
+        });
+        if (!response.ok) continue;
+        const results = await response.json();
+        if (results.length) {
+          return { lat: Number(results[0].lat).toFixed(6), lng: Number(results[0].lon).toFixed(6) };
+        }
+      }
+      return null;
+    }]
+  ];
+  for (const [name, fn] of providers) {
+    const coords = await tryGeocoder(name, fn, failures);
+    if (coords) return coords;
   }
-  return coords;
+  throw new Error(
+    `住所から座標が見つかりませんでした: ${address}（${failures.join(', ')}）\n住所の末尾に @緯度,経度 を付けて直接指定もできます。`
+  );
 }
 
 async function resolveCoords(addressField) {
@@ -219,7 +246,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method === 'GET' && url.pathname === '/') {
-      return new Response('GourMegro Slack Worker is running.', { status: 200 });
+      return new Response('GourMegro Slack Worker is running. (geocode v2)', { status: 200 });
     }
     if (request.method !== 'POST' || url.pathname !== '/slack/command') {
       return new Response('Not found', { status: 404 });

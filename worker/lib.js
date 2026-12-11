@@ -192,3 +192,21 @@ export function addressVariants(address) {
   variants.add(address.replace(/^東京都/, '').replace(/(\d+)-(\d+)-(\d+)/, '$1丁目$2-$3'));
   return [...variants];
 }
+
+/** CSISシンプルジオコーディング（東大）のXMLレスポンスから座標を取り出す。 */
+export function parseCsisResponse(xmlText) {
+  const lat = xmlText?.match(/<lat>([\d.]+)<\/lat>/)?.[1];
+  const lng = xmlText?.match(/<lng>([\d.]+)<\/lng>/)?.[1];
+  if (!lat || !lng) return null;
+  return { lat: Number(lat).toFixed(6), lng: Number(lng).toFixed(6) };
+}
+
+/** HeartRails Geo APIのレスポンスから座標を取り出す。 */
+export function parseHeartRailsResponse(data) {
+  const location = data?.response?.location?.[0];
+  if (!location) return null;
+  const lat = Number(location.y);
+  const lng = Number(location.x);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  return { lat: lat.toFixed(6), lng: lng.toFixed(6) };
+}
