@@ -214,7 +214,7 @@ function MapViewportController({
   const shopsKey = shops.map((shop) => shopId(shop)).join(',');
   const lastShopsKey = useRef('');
   useEffect(() => {
-    if (!shopsKey || shopsKey === lastShopsKey.current) return;
+    if (shopsKey === lastShopsKey.current) return;
     const isFirst = lastShopsKey.current === '';
     lastShopsKey.current = shopsKey;
     if (isFirst) return;
