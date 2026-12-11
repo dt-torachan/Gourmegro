@@ -846,10 +846,10 @@ export default function App() {
               }}
             >
               <Box sx={{ position: 'relative', zIndex: 500 }}>
-                <Box sx={{ position: 'absolute', left: 8, bottom: 8, zIndex: 450, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 2, px: 1.2, py: 0.6, fontSize: '0.72rem', display: 'flex', gap: 1, flexWrap: 'wrap', pointerEvents: 'none' }}>
+                <Box sx={{ position: 'absolute', left: 8, bottom: 8, zIndex: 450, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 2, px: { xs: 0.8, md: 1.2 }, py: 0.5, fontSize: { xs: '0.62rem', md: '0.72rem' }, display: 'flex', gap: { xs: 0.6, md: 1 }, flexWrap: 'nowrap', whiteSpace: 'nowrap', pointerEvents: 'none' }}>
                   <span><span style={{ color: '#d32f2f' }}>●</span> 会社</span>
                   <span><span style={{ color: '#2e7d32' }}>●</span> 営業中</span>
-                  <span><span style={{ color: '#757575' }}>●</span> 営業時間外</span>
+                  <span><span style={{ color: '#757575' }}>●</span> 時間外</span>
                   <span><span style={{ color: '#ef6c00' }}>●</span> 選択中</span>
                   <span>★ お気に入り</span>
                 </Box>
