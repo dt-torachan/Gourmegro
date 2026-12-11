@@ -75,7 +75,7 @@ GitHub Pagesは静的なので、SlackのPOSTを受ける小さなCloudflare Wor
 ```
 
 - `lunch` / `dinner` の代わりに `ランチ` / `ディナー` も可
-- 追加時は住所から座標を自動取得する（OpenStreetMap Nominatim）。住所末尾に `@緯度,経度` を付ければ直接指定も可
+- 追加時は住所から座標を自動取得する（国土地理院 住所検索API、引けなければOpenStreetMap Nominatim）。住所末尾に `@緯度,経度` を付ければ直接指定も可
 - 会社の行（`type=company`）はSlackからは編集・削除できない
 
 ### セットアップ（初回のみ）

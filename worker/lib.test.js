@@ -8,7 +8,9 @@ import {
   parseCsv,
   removeShop,
   serializeCsv,
-  splitAddressCoords
+  splitAddressCoords,
+  parseGsiResponse,
+  addressVariants
 } from './lib.js';
 
 const CSV = `name,address,lat,lng,genre,price,note,url,type
@@ -68,4 +70,13 @@ test('CSV編集: add/edit/removeと往復', () => {
 
   assert.deepEqual(parseCsv(serializeCsv(added)), added);
   assert.match(formatShopList(added, 'lunch'), /ランチ 2件/);
+});
+
+test('parseGsiResponse / addressVariants', () => {
+  assert.deepEqual(
+    parseGsiResponse([{ geometry: { coordinates: [139.716626, 35.634345] } }]),
+    { lat: '35.634345', lng: '139.716626' }
+  );
+  assert.equal(parseGsiResponse([]), null);
+  assert.ok(addressVariants('東京都品川区上大崎2-15-19').includes('東京都品川区上大崎2丁目15-19'));
 });

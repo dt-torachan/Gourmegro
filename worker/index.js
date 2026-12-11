@@ -11,7 +11,9 @@ import {
   parseCsv,
   removeShop,
   serializeCsv,
-  splitAddressCoords
+  splitAddressCoords,
+  parseGsiResponse,
+  addressVariants
 } from './lib.js';
 
 const DEFAULT_SITE_URL = 'https://dt-torachan.github.io/Gourmegro/';
@@ -60,24 +62,45 @@ function isAllowed(env, params) {
   return true;
 }
 
-async function geocode(address) {
-  const url = new URL('https://nominatim.openstreetmap.org/search');
-  url.searchParams.set('format', 'jsonv2');
-  url.searchParams.set('limit', '1');
-  url.searchParams.set('countrycodes', 'jp');
+async function geocodeWithGsi(address) {
+  const url = new URL('https://msearch.gsi.go.jp/address-search/AddressSearch');
   url.searchParams.set('q', address);
   const response = await fetch(url, {
-    headers: {
-      'user-agent': 'GourMegro/0.1 (https://github.com/dt-torachan/Gourmegro)',
-      'accept-language': 'ja'
-    }
+    headers: { 'user-agent': 'GourMegro/0.1 (https://github.com/dt-torachan/Gourmegro)' }
   });
-  if (!response.ok) throw new Error(`住所の座標取得に失敗しました（${response.status}）。`);
-  const results = await response.json();
-  if (!results.length) {
+  if (!response.ok) return null;
+  return parseGsiResponse(await response.json());
+}
+
+async function geocodeWithNominatim(address) {
+  for (const variant of addressVariants(address)) {
+    const url = new URL('https://nominatim.openstreetmap.org/search');
+    url.searchParams.set('format', 'jsonv2');
+    url.searchParams.set('limit', '1');
+    url.searchParams.set('countrycodes', 'jp');
+    url.searchParams.set('q', variant);
+    const response = await fetch(url, {
+      headers: {
+        'user-agent': 'GourMegro/0.1 (https://github.com/dt-torachan/Gourmegro)',
+        'accept-language': 'ja'
+      }
+    });
+    if (!response.ok) continue;
+    const results = await response.json();
+    if (results.length) {
+      return { lat: Number(results[0].lat).toFixed(6), lng: Number(results[0].lon).toFixed(6) };
+    }
+  }
+  return null;
+}
+
+async function geocode(address) {
+  // 日本の住所は国土地理院の住所検索が確実。引けなければNominatimにフォールバック
+  const coords = (await geocodeWithGsi(address)) ?? (await geocodeWithNominatim(address));
+  if (!coords) {
     throw new Error(`住所から座標が見つかりませんでした: ${address}\n住所の末尾に @緯度,経度 を付けて直接指定もできます。`);
   }
-  return { lat: Number(results[0].lat).toFixed(6), lng: Number(results[0].lon).toFixed(6) };
+  return coords;
 }
 
 async function resolveCoords(addressField) {

@@ -172,3 +172,23 @@ export function formatShopList(rows, meal) {
   const lines = shops.map((shop) => `• ${shop.name}（${shop.genre || 'ジャンル未設定'}）${shop.address ? ` ${shop.address}` : ''}`);
   return `${label} ${shops.length}件:\n${lines.join('\n')}`;
 }
+
+/** 国土地理院 住所検索APIのレスポンスから座標を取り出す。 */
+export function parseGsiResponse(data) {
+  const coordinates = data?.[0]?.geometry?.coordinates;
+  if (!Array.isArray(coordinates) || coordinates.length < 2) return null;
+  const [lng, lat] = coordinates;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  return { lat: Number(lat).toFixed(6), lng: Number(lng).toFixed(6) };
+}
+
+/** Nominatim向けに住所表記のゆれを作る（日本の番地表記はそのままだと引けないことが多い）。 */
+export function addressVariants(address) {
+  const variants = new Set([address]);
+  // 上大崎2-15-19 → 上大崎2丁目15-19
+  variants.add(address.replace(/(\d+)-(\d+)-(\d+)/, '$1丁目$2-$3'));
+  // 東京都を落とす
+  variants.add(address.replace(/^東京都/, ''));
+  variants.add(address.replace(/^東京都/, '').replace(/(\d+)-(\d+)-(\d+)/, '$1丁目$2-$3'));
+  return [...variants];
+}
