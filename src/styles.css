@@ -107,3 +107,7 @@ body {
 .night-theme .leaflet-tile { filter: brightness(0.62) saturate(0.6) hue-rotate(14deg); }
 
 .shop-pin-dot.is-closed { background: #757575; opacity: 0.9; border: 2px solid #ffffff; box-shadow: 0 1px 5px rgba(0,0,0,0.5); }
+
+.leaflet-popup-content-wrapper { background: #ffffff; opacity: 1; box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+.leaflet-popup-tip { background: #ffffff; }
+.leaflet-popup-content { margin: 12px 14px; line-height: 1.45; }

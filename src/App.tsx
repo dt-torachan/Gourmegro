@@ -208,7 +208,7 @@ function MapViewportController({
       COMPANY_LOCATION,
       ...shops.map((shop) => [shop.lat, shop.lng] as [number, number])
     ];
-    map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 17 });
+    map.fitBounds(L.latLngBounds(points), { padding: [36, 36], maxZoom: 17 });
   }, [map, shops, fitSignal]);
 
   const shopsKey = shops.map((shop) => shopId(shop)).join(',');
@@ -223,7 +223,7 @@ function MapViewportController({
         COMPANY_LOCATION,
         ...shops.map((shop) => [shop.lat, shop.lng] as [number, number])
       ];
-      map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 17 });
+      map.fitBounds(L.latLngBounds(points), { padding: [36, 36], maxZoom: 17 });
     }, 450);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -567,7 +567,7 @@ export default function App() {
                 GourMegro
               </Typography>
               <Typography color="text.secondary">
-                目黒の会社周辺グルメマップ。赤＝会社、緑＝営業中、灰＝営業時間外、オレンジ＝選択中、★＝お気に入り。
+                目黒の会社周辺グルメマップ。
               </Typography>
             </Box>
 
@@ -716,7 +716,7 @@ export default function App() {
               {genres.map((value) => (
                 <Chip
                   key={value}
-                  label={value}
+                  label={`${value} ${shops.filter((shop) => shop.type !== 'company' && shop.genre === value).length}`}
                   color={genre === value ? 'primary' : 'default'}
                   variant={genre === value ? 'filled' : 'outlined'}
                   onClick={() => setGenre(genre === value ? 'all' : value)}
