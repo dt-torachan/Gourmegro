@@ -377,13 +377,13 @@ export default function App() {
   }, [favorites]);
 
   useEffect(() => {
-    const params = new URLSearchParams();
+    const params = new URLSearchParams(window.location.search);
     params.set('meal', mealType);
-    if (genre !== 'all') params.set('genre', genre);
-    if (query) params.set('q', query);
-    if (walkMinutes) params.set('walk', String(walkMinutes));
-    if (favoritesOnly) params.set('fav', '1');
-    if (openNowOnly) params.set('open', '1');
+    if (genre !== 'all') params.set('genre', genre); else params.delete('genre');
+    if (query) params.set('q', query); else params.delete('q');
+    if (walkMinutes) params.set('walk', String(walkMinutes)); else params.delete('walk');
+    if (favoritesOnly) params.set('fav', '1'); else params.delete('fav');
+    if (openNowOnly) params.set('open', '1'); else params.delete('open');
     window.history.replaceState(null, '', `${window.location.pathname}?${params.toString()}`);
   }, [mealType, genre, query, walkMinutes, favoritesOnly, openNowOnly]);
 
@@ -577,17 +577,17 @@ export default function App() {
 
   return (
     <Box className={mealType === 'dinner' ? 'app-shell night-theme' : 'app-shell'}>
-      <Container maxWidth="lg" sx={{ py: { xs: 2, md: 4 } }}>
+      <Container maxWidth="lg" sx={{ py: { xs: 1.5, md: 2 } }}>
         <Paper
           elevation={6}
           sx={{
-            p: { xs: 2, md: 4 },
+            p: { xs: 2, md: 3 },
             borderRadius: 4,
             backgroundColor: mealType === 'dinner' ? 'rgba(222, 227, 248, 0.97)' : 'rgba(255, 255, 255, 0.92)',
             border: '1px solid rgba(77, 62, 46, 0.12)'
           }}
         >
-          <Stack spacing={1.8}>
+          <Stack spacing={1.4}>
             <Box>
               <Typography
                 component="h1"
