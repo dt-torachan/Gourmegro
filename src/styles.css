@@ -105,3 +105,5 @@ body {
 
 .night-theme { background: linear-gradient(180deg, #dfe3f5 0%, #eceff8 100%); min-height: 100vh; }
 .night-theme .leaflet-tile { filter: brightness(0.62) saturate(0.6) hue-rotate(14deg); }
+
+.shop-pin-dot.is-closed { background: #9e9e9e; opacity: 0.65; }

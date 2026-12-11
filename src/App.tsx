@@ -29,11 +29,11 @@ import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
 import { MealType, ShopRecord } from './types';
 import { parseShopCsv } from './utils/csv';
 
-function shopPinIcon(selected: boolean, favorite: boolean): L.DivIcon {
+function shopPinIcon(selected: boolean, favorite: boolean, closed = false): L.DivIcon {
   const size = selected ? 34 : 24;
   return L.divIcon({
     className: 'shop-pin',
-    html: `<span class="shop-pin-dot${selected ? ' is-selected' : ''}">${favorite ? '★' : ''}</span>`,
+    html: `<span class="shop-pin-dot${selected ? ' is-selected' : ''}${closed && !selected ? ' is-closed' : ''}">${favorite ? '★' : ''}</span>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2]
   });
@@ -465,7 +465,7 @@ export default function App() {
     setIsRoulette(true);
     setRandomResultId(null);
     let step = 0;
-    const totalSteps = 9;
+    const totalSteps = 12;
     const tick = () => {
       step += 1;
       if (step >= totalSteps) {
@@ -480,6 +480,21 @@ export default function App() {
     };
     tick();
   };
+
+  const closeRandomResult = useCallback(() => {
+    setRandomResultId(null);
+    setSelectedId(null);
+    markerRefs.current.forEach((marker) => marker.closePopup());
+  }, []);
+
+  useEffect(() => {
+    if (!randomResultId) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') closeRandomResult();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [randomResultId, closeRandomResult]);
 
   const toggleFavorite = (shop: ShopRecord) => {
     const id = shopId(shop);
@@ -703,7 +718,7 @@ export default function App() {
                 elevation={8}
                 sx={{ p: 2, borderColor: 'secondary.main', borderWidth: 2, backgroundColor: '#f2f8f4', borderRadius: 3 }}
               >
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'center' }} justifyContent="space-between">
+                <Stack direction="column" spacing={1.5}>
                   <Box>
                     <Typography variant="body2" color="text.secondary">今日はここ</Typography>
                     <Typography sx={{ fontWeight: 700, fontSize: '1.15rem' }}>{randomResult.name}</Typography>
@@ -720,7 +735,7 @@ export default function App() {
                   </Box>
                   <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ flexShrink: 0 }}>
                     <Button variant="outlined" onClick={pickRandom} sx={{ whiteSpace: 'nowrap' }}>もう一回</Button>
-                    <Button variant="text" onClick={() => setRandomResultId(null)} sx={{ whiteSpace: 'nowrap' }}>閉じる</Button>
+                    <Button variant="outlined" color="inherit" onClick={closeRandomResult} sx={{ whiteSpace: 'nowrap', ml: 'auto' }}>閉じる</Button>
                     <Button
                       variant="contained"
                       color="secondary"
@@ -797,7 +812,7 @@ export default function App() {
                           key={id}
                           title={shop.name}
                           position={pinPositions.get(id) ?? [shop.lat, shop.lng]}
-                          icon={shopPinIcon(id === selectedId, favorites.has(id))}
+                          icon={shopPinIcon(id === selectedId, favorites.has(id), openStatus(shop) === false)}
                           zIndexOffset={id === selectedId ? 1000 : 0}
                           ref={(marker) => {
                             if (marker) markerRefs.current.set(id, marker);
@@ -881,7 +896,7 @@ export default function App() {
                             borderColor: isSelected ? 'secondary.main' : '#e0d5c2',
                             borderWidth: isSelected ? 2 : 1,
                             backgroundColor: isSelected ? 'rgba(47, 111, 82, 0.06)' : 'transparent',
-                            opacity: openStatus(shop) === false && !isSelected ? 0.55 : 1
+                            opacity: openStatus(shop) === false && !isSelected ? 0.72 : 1
                           }}
                         >
                           <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
