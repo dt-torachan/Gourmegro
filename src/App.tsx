@@ -541,6 +541,7 @@ export default function App() {
     setRandomResultId(null);
     setSelectedId(null);
     markerRefs.current.forEach((marker) => marker.closePopup());
+    setFitSignal((value) => value + 1);
   }, []);
 
   useEffect(() => {
@@ -892,7 +893,7 @@ export default function App() {
                           }}
                           eventHandlers={{ click: () => setSelectedId(id) }}
                         >
-                          <Popup autoPanPadding={[24, 24]}>
+                          <Popup autoPanPaddingTopLeft={[24, 90]} autoPanPaddingBottomRight={[24, 24]} maxHeight={320}>
                             <Stack spacing={0.5} sx={{ minWidth: 210 }}>
                               <Typography sx={{ fontWeight: 700, fontSize: '0.95rem' }}>{shop.name}</Typography>
                               {shop.genre && <Typography variant="body2">{shop.genre}</Typography>}
