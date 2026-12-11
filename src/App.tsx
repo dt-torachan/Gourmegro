@@ -592,7 +592,7 @@ export default function App() {
         <Paper
           elevation={6}
           sx={{
-            p: { xs: 1.5, md: 3 },
+            p: { xs: 1.25, md: 3 }, pt: { xs: 1, md: 3 },
             borderRadius: 4,
             backgroundColor: mealType === 'dinner' ? 'rgba(222, 227, 248, 0.97)' : 'rgba(255, 255, 255, 0.92)',
             border: '1px solid rgba(77, 62, 46, 0.12)'
@@ -667,10 +667,8 @@ export default function App() {
                   {currentLocation ? '会社起点に戻す' : '現在地から測る'}
                 </Button>
                 <FormControl size="small" sx={{ minWidth: { xs: 0, md: 168 }, flex: { xs: '1 1 40%', md: 'none' } }}>
-                  <InputLabel id="random-time-label">ランダム対象時刻</InputLabel>
                   <Select
-                    labelId="random-time-label"
-                    label="ランダム対象時刻"
+                    inputProps={{ 'aria-label': 'ランダム対象時刻' }}
                     value={randomTime}
                     onChange={(event: SelectChangeEvent) => setRandomTime(event.target.value)}
                   >
@@ -713,11 +711,9 @@ export default function App() {
                   ) : undefined
                 }}
               />
-              <FormControl size="small" sx={{ minWidth: { xs: 0, sm: 196 }, flex: { xs: '1 1 40%', sm: 'none' } }}>
-                <InputLabel id="sort-label">並び順</InputLabel>
+              <FormControl size="small" sx={{ minWidth: 0, flex: { xs: '1.3 1 0', sm: 'none' }, width: { sm: 196 } }}>
                 <Select
-                  labelId="sort-label"
-                  label="並び順"
+                  inputProps={{ 'aria-label': '並び順' }}
                   value={sortKey}
                   onChange={(event: SelectChangeEvent) => setSortKey(event.target.value as SortKey)}
                 >
@@ -731,7 +727,7 @@ export default function App() {
                 selected={favoritesOnly}
                 onChange={() => setFavoritesOnly((value) => !value)}
                 size="small"
-                sx={{ whiteSpace: 'nowrap', px: { xs: 1, sm: 2 }, flex: { xs: '1 1 25%', sm: 'none' }, fontSize: { xs: '0.8rem', sm: '0.875rem' }, '&.Mui-selected': { backgroundColor: 'secondary.main', color: '#fff', '&:hover': { backgroundColor: 'secondary.dark' } } }}
+                sx={{ whiteSpace: 'nowrap', px: { xs: 1, sm: 2 }, flex: { xs: '1 1 0', sm: 'none' }, fontSize: { xs: '0.75rem', sm: '0.875rem' }, minWidth: 0, '&.Mui-selected': { backgroundColor: 'secondary.main', color: '#fff', '&:hover': { backgroundColor: 'secondary.dark' } } }}
               >
                 ★ お気に入りのみ
               </ToggleButton>
@@ -740,14 +736,14 @@ export default function App() {
                 selected={openNowOnly}
                 onChange={() => setOpenNowOnly((value) => !value)}
                 size="small"
-                sx={{ whiteSpace: 'nowrap', px: { xs: 1, sm: 2 }, flex: { xs: '1 1 25%', sm: 'none' }, fontSize: { xs: '0.8rem', sm: '0.875rem' }, '&.Mui-selected': { backgroundColor: 'secondary.main', color: '#fff', '&:hover': { backgroundColor: 'secondary.dark' } } }}
+                sx={{ whiteSpace: 'nowrap', px: { xs: 1, sm: 2 }, flex: { xs: '1 1 0', sm: 'none' }, fontSize: { xs: '0.75rem', sm: '0.875rem' }, minWidth: 0, '&.Mui-selected': { backgroundColor: 'secondary.main', color: '#fff', '&:hover': { backgroundColor: 'secondary.dark' } } }}
               >
                 今開いてるのみ
               </ToggleButton>
             </Stack>
 
             <Stack direction="row" spacing={1} alignItems="center" className="filter-chips" sx={{ flexWrap: { xs: 'nowrap', md: 'wrap' }, overflowX: { xs: 'auto', md: 'visible' }, pb: { xs: 0.5, md: 0 }, mx: { xs: -0.5, md: 0 }, px: { xs: 0.5, md: 0 }, '& .MuiChip-root': { flexShrink: 0 } }}>
-              <Typography variant="caption" color="text.secondary">ジャンル</Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'none', md: 'block' }, flexShrink: 0, whiteSpace: 'nowrap' }}>ジャンル</Typography>
               <Chip
                 label={`全ジャンル ${baseShops.length}`}
                 color={genre === 'all' ? 'primary' : 'default'}
@@ -768,7 +764,7 @@ export default function App() {
               ))}
               </Stack>
             <Stack direction="row" spacing={1} alignItems="center" className="filter-chips" sx={{ flexWrap: { xs: 'nowrap', md: 'wrap' }, overflowX: { xs: 'auto', md: 'visible' }, pb: { xs: 0.5, md: 0 }, mx: { xs: -0.5, md: 0 }, px: { xs: 0.5, md: 0 }, '& .MuiChip-root': { flexShrink: 0 } }}>
-              <Typography variant="caption" color="text.secondary">徒歩</Typography>
+              <Typography variant="caption" color="text.secondary" sx={{ display: { xs: 'none', md: 'block' }, flexShrink: 0, whiteSpace: 'nowrap' }}>徒歩</Typography>
               {[
                 { label: '徒歩制限なし', value: 0 },
                 { label: '徒歩3分以内', value: 3 },
