@@ -266,6 +266,11 @@ function MoonIcon() {
 
 const initialParams = new URLSearchParams(window.location.search);
 
+/** 検索用正規化: 小文字化＋ひらがな→カタカナ（「かれー」で「カレー」がヒットする） */
+function normalizeForSearch(value: string): string {
+  return value.toLowerCase().replace(/[ぁ-ん]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 0x60));
+}
+
 export default function App() {
   const [mealType, setMealType] = useState<MealType>(
     initialParams.get('meal') === 'dinner' || initialParams.get('meal') === 'lunch'
@@ -395,7 +400,7 @@ export default function App() {
   );
 
   const filteredShops = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
+    const normalizedQuery = normalizeForSearch(query.trim());
     const filtered = regularShops.filter((shop) => {
       if (genre !== 'all' && shop.genre !== genre) return false;
       if (favoritesOnly && !favorites.has(shopId(shop))) return false;
@@ -404,7 +409,7 @@ export default function App() {
       if (!normalizedQuery) return true;
       return [shop.name, shop.genre, shop.address, shop.note]
         .filter(Boolean)
-        .some((value) => value!.toLowerCase().includes(normalizedQuery));
+        .some((value) => normalizeForSearch(value!).includes(normalizedQuery));
     });
     return [...filtered].sort((a, b) => {
       if (sortKey === 'name') return a.name.localeCompare(b.name, 'ja');
@@ -417,7 +422,7 @@ export default function App() {
   }, [regularShops, query, genre, favoritesOnly, favorites, sortKey, walkMinutes, openNowOnly]);
 
   const baseShops = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
+    const normalizedQuery = normalizeForSearch(query.trim());
     return regularShops.filter((shop) => {
       if (favoritesOnly && !favorites.has(shopId(shop))) return false;
       if (walkMinutes && distanceMeters(shop, origin) / 80 > walkMinutes) return false;
@@ -425,7 +430,7 @@ export default function App() {
       if (!normalizedQuery) return true;
       return [shop.name, shop.genre, shop.address, shop.note]
         .filter(Boolean)
-        .some((value) => value!.toLowerCase().includes(normalizedQuery));
+        .some((value) => normalizeForSearch(value!).includes(normalizedQuery));
     });
   }, [regularShops, query, favoritesOnly, favorites, walkMinutes, openNowOnly, origin]);
   const genreCount = (value: string) => baseShops.filter((shop) => shop.genre === value).length;
