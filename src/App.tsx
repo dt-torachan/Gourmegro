@@ -428,6 +428,11 @@ export default function App() {
   }, [regularShops, query, favoritesOnly, favorites, walkMinutes, openNowOnly, origin]);
   const genreCount = (value: string) => baseShops.filter((shop) => shop.genre === value).length;
   useEffect(() => {
+    if (!genreNotice) return;
+    const timer = window.setTimeout(() => setGenreNotice(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [genreNotice]);
+  useEffect(() => {
     if (genre !== 'all' && baseShops.length > 0 && !baseShops.some((shop) => shop.genre === genre)) {
       setGenreNotice(`「${genre}」は現在の条件にないため全ジャンルに戻しました`);
       setGenre('all');
@@ -476,7 +481,6 @@ export default function App() {
   const onMealTypeChange = (_event: MouseEvent<HTMLElement>, value: MealType | null) => {
     if (!value) return;
     setMealType(value);
-    setGenre('all');
     setSelectedId(null);
     setRandomResultId(null);
     setRandomTime('now');
@@ -837,7 +841,7 @@ export default function App() {
                   <span><span style={{ color: '#ef6c00' }}>●</span> 選択中</span>
                   <span>★ お気に入り</span>
                 </Box>
-                <Button size="small" variant="contained" color="inherit" onClick={() => { setSelectedId(null); setFitSignal((value) => value + 1); }} sx={{ position: 'absolute', right: 8, top: 8, zIndex: 600, backgroundColor: 'rgba(255,255,255,0.95)', color: '#333', boxShadow: 2 }}>
+                <Button size="small" variant="contained" color="inherit" onClick={() => { setSelectedId(null); markerRefs.current.forEach((marker) => marker.closePopup()); setFitSignal((value) => value + 1); }} sx={{ position: 'absolute', right: 8, top: 8, zIndex: 600, backgroundColor: 'rgba(255,255,255,0.95)', color: '#333', boxShadow: 2 }}>
                   全体を表示
                 </Button>
                 <Box
