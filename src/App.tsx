@@ -1065,24 +1065,25 @@ export default function App() {
               Slackで <code>/gourmegro</code> だけ打つとこの地図のURLが返ります。コマンドを使うとお店を追加・編集・削除できます。変更はGitHubにcommitされ、数分で地図に反映されます。
             </Typography>
             {[
-              '/gourmegro',
-              '/gourmegro random',
-              '/gourmegro list lunch カレー',
-              '/gourmegro search キーワード',
-              '/gourmegro add lunch 店名 | ジャンル | 住所 | URL | メモ',
-              '/gourmegro edit lunch 店名 | genre=中華 | hours=11:30-15:00 | closed=日曜',
-              '/gourmegro remove lunch 店名'
-            ].map((command) => (
+              ['/gourmegro', '地図のURL'],
+              ['/gourmegro random', '今の時間帯に営業中のお店を1件抽選'],
+              ['/gourmegro list lunch カレー', '一覧（近い順・営業状態付き、絞り込み可）'],
+              ['/gourmegro search キーワード', 'ランチ・ディナー両方から検索'],
+              ['/gourmegro lunch カレー', '絞り込んだ地図のURL'],
+              ['/gourmegro add lunch 店名 | ジャンル | 住所 | URL | メモ', 'お店を追加'],
+              ['/gourmegro edit lunch 店名 | genre=中華 | hours=11:30-15:00 | closed=日曜', 'お店を編集（店名は部分一致可）'],
+              ['/gourmegro remove lunch 店名', 'お店を削除']
+            ].map(([command, description]) => (
               <Paper
                 key={command}
                 variant="outlined"
                 sx={{ p: 1, pl: 1.5, display: 'flex', alignItems: 'center', gap: 1 }}
               >
-                <Box
-                  component="code"
-                  sx={{ flex: 1, fontFamily: 'monospace', fontSize: '0.85rem', overflowX: 'auto', whiteSpace: 'nowrap' }}
-                >
-                  {command}
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Box component="code" sx={{ display: 'block', fontFamily: 'monospace', fontSize: '0.85rem', wordBreak: 'break-all' }}>
+                    {command}
+                  </Box>
+                  <Typography variant="caption" color="text.secondary">{description}</Typography>
                 </Box>
                 <Button size="small" variant="outlined" onClick={() => copyCommand(command)} sx={{ flexShrink: 0 }}>
                   {copiedCommand === command ? 'コピー済み' : 'コピー'}
