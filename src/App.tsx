@@ -170,7 +170,7 @@ function displayPositions(shops: ShopRecord[]): Map<string, [number, number]> {
     while (overlaps() && attempt < 12) {
       attempt += 1;
       const angle = (attempt / 6) * Math.PI * 2;
-      const radius = 0.00042 * Math.ceil(attempt / 6);
+      const radius = 0.00055 * Math.ceil(attempt / 6);
       lat = shop.lat + Math.sin(angle) * radius;
       lng = shop.lng + Math.cos(angle) * radius * 1.25;
     }
@@ -217,7 +217,7 @@ function MapViewportController({
     if (!shopsKey || shopsKey === lastShopsKey.current) return;
     const isFirst = lastShopsKey.current === '';
     lastShopsKey.current = shopsKey;
-    if (isFirst || selectedShop) return;
+    if (isFirst) return;
     const timer = window.setTimeout(() => {
       const points: [number, number][] = [
         COMPANY_LOCATION,
@@ -418,6 +418,18 @@ export default function App() {
     () => filteredShops.find((shop) => shopId(shop) === randomResultId) ?? null,
     [filteredShops, randomResultId]
   );
+
+  useEffect(() => {
+    if (selectedId && !filteredShops.some((shop) => shopId(shop) === selectedId) && !isRoulette) {
+      setSelectedId(null);
+      markerRefs.current.forEach((marker) => marker.closePopup());
+    }
+  }, [filteredShops, selectedId, isRoulette]);
+
+  const listRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (listRef.current) listRef.current.scrollTop = 0;
+  }, [mealType, genre, query, walkMinutes, favoritesOnly, openNowOnly]);
 
   const selectedShop = useMemo(
     () => filteredShops.find((shop) => shopId(shop) === selectedId) ?? null,
@@ -791,6 +803,13 @@ export default function App() {
               }}
             >
               <Box sx={{ position: { xs: 'sticky', md: 'relative' }, top: { xs: 8, md: 'auto' }, zIndex: 500 }}>
+                <Box sx={{ position: 'absolute', left: 8, bottom: 8, zIndex: 600, backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 2, px: 1.2, py: 0.6, fontSize: '0.72rem', display: 'flex', gap: 1, flexWrap: 'wrap', pointerEvents: 'none' }}>
+                  <span><span style={{ color: '#d32f2f' }}>●</span> 会社</span>
+                  <span><span style={{ color: '#2e7d32' }}>●</span> 営業中</span>
+                  <span><span style={{ color: '#757575' }}>●</span> 営業時間外</span>
+                  <span><span style={{ color: '#ef6c00' }}>●</span> 選択中</span>
+                  <span>★ お気に入り</span>
+                </Box>
                 <Box
                   sx={{
                     width: '100%',
@@ -884,7 +903,7 @@ export default function App() {
                 )}
               </Box>
 
-              <Box sx={{ maxHeight: { md: 560 }, overflowY: { md: 'auto' }, pr: { md: 0.5 } }}>
+              <Box ref={listRef} sx={{ maxHeight: { md: 560 }, overflowY: { md: 'auto' }, pr: { md: 0.5 } }}>
                 <Typography variant="h6" sx={{ mb: 1 }}>{mealLabel}のお店</Typography>
                 {filteredShops.length === 0 && !isCsvLoading ? (
                   <Stack spacing={1.5} alignItems="flex-start">
@@ -908,6 +927,15 @@ export default function App() {
                           id={`shop-${id}`}
                           variant="outlined"
                           onClick={() => selectShop(shop)}
+                          tabIndex={0}
+                          role="button"
+                          aria-pressed={isSelected}
+                          onKeyDown={(event) => {
+                            if (event.key === 'Enter' || event.key === ' ') {
+                              event.preventDefault();
+                              selectShop(shop);
+                            }
+                          }}
                           sx={{
                             p: 1.5,
                             cursor: 'pointer',
