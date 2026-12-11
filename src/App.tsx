@@ -92,7 +92,13 @@ function formatDistance(meters: number, originLabel = '会社'): string {
   return meters < 15 ? `${originLabel}から${distance}・徒歩約${walkMinutes}分` : `${originLabel}から${distance}・徒歩約${walkMinutes}分`;
 }
 
-function minutesUntilClose(shop: ShopRecord, now = new Date()): number | null {
+/** 閲覧者のタイムゾーンによらず、getHours等が日本時間として読めるDateを返す。 */
+function jstNow(): Date {
+  const now = new Date();
+  return new Date(now.getTime() + (9 * 60 + now.getTimezoneOffset()) * 60 * 1000);
+}
+
+function minutesUntilClose(shop: ShopRecord, now = jstNow()): number | null {
   if (!shop.hours || openStatus(shop, now) !== true) return null;
   const minutes = now.getHours() * 60 + now.getMinutes();
   const isWeekend = now.getDay() === 0 || now.getDay() === 6;
@@ -117,7 +123,7 @@ function googleMapsUrl(shop: ShopRecord): string {
 }
 
 function initialMealType(): MealType {
-  const hour = new Date().getHours();
+  const hour = jstNow().getHours();
   return hour >= 15 ? 'dinner' : 'lunch';
 }
 
@@ -133,7 +139,7 @@ function loadFavorites(): Set<string> {
 const WEEKDAY_CHARS = ['日', '月', '火', '水', '木', '金', '土'];
 
 /** hours/closed から現在の営業状態を判定する。判定できない場合は null。 */
-function openStatus(shop: ShopRecord, now = new Date()): boolean | null {
+function openStatus(shop: ShopRecord, now = jstNow()): boolean | null {
   if (!shop.hours) return null;
   const closed = shop.closed ?? '';
   if (closed && !closed.includes('無休') && !closed.includes('不定休') && !closed.includes('なし')) {
@@ -498,7 +504,7 @@ export default function App() {
 
   const randomTargetDate = (): Date | null => {
     if (randomTime === 'all') return null;
-    const date = new Date();
+    const date = jstNow();
     if (randomTime !== 'now') {
       const [hour, minute] = randomTime.split(':').map(Number);
       date.setHours(hour, minute, 0, 0);
